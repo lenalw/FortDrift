@@ -1,3 +1,6 @@
+from pathlib import Path
+ASSETS_DIR = Path(__file__).parent / "assets"
+
 WINDOW_WIDTH = 1024
 WINDOW_HEIGHT = 768
 FPS = 60
