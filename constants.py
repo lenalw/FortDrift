@@ -25,3 +25,7 @@ COLOR_TEXT = (240, 240, 240)
 COLOR_ACCENT = (255, 200, 0)
 COLOR_PANEL = (30, 30, 50)
 COLOR_PANEL_BORDER = (60, 60, 100)
+
+
+# --- Colors terrain ---
+TERRAIN_COLORS = {"road": (80, 80, 90), "grass": (60, 140, 60), "dirt": (120, 85, 50), "void": (0, 0, 0), "wall": (40, 40, 40)}
