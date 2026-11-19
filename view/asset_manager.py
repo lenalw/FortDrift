@@ -9,10 +9,12 @@ class AssetManager:
         for path in ASSETS_DIR.rglob("*.png"):
              name = path.relative_to(ASSETS_DIR).with_suffix("").as_posix()
 
-             self.elements[name] = pygame.image.load(path).convert_alpha() # permet de garder la transparence
+             self.elements[name] = pygame.image.load(path).convert_alpha()
        
 
     def get(self, name):
-        """Cette fonction permet de renvoyer l'image chargée"""
+        """Returns the image (Surface) associated to name
+        ex : 'cars/res_car'
+        """
         return self.elements[name]
     
