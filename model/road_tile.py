@@ -8,6 +8,8 @@ class RoadTile:
         self.col = col
         self.row = row
         self.sprite: pygame.Surface | None = None
+        self.terrain = "road" #default for now, maybe will be replaced by an object road?
+        self.block = None 
 
     def get_sprite(self, tile_size: int = TILE_SIZE) -> pygame.Surface:
         if self.sprite and self.sprite.get_width() == tile_size:
