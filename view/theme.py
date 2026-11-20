@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 import pygame
-from constants import TILE_SIZE, TERRAIN_COLORS
+from constants import TILE_SIZE, TERRAIN_TYPES
 
 
 class Theme(ABC):
@@ -10,7 +10,7 @@ class Theme(ABC):
         """Loads the tile images of the theme from assets/tiles/<folder>/<terrain>.png - I still need to update the images names tho~~ """
         self.assets = assets
         self.tile_images = dict()
-        for terrain in TERRAIN_COLORS:
+        for terrain in TERRAIN_TYPES:
             image = self.assets.get(f"tiles/{folder}/{terrain}")
             if image is not None:
                 self.tile_images[terrain] = pygame.transform.scale(image, (TILE_SIZE, TILE_SIZE))

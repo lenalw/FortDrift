@@ -1,5 +1,5 @@
 import pygame
-from constants import TILE_SIZE, TERRAIN_COLORS
+from constants import TILE_SIZE, TERRAIN_TYPES
 
 
 class CircuitRenderer:
@@ -24,5 +24,5 @@ class CircuitRenderer:
                     screen.blit(image, (x, y))
                 else:
                     # fallback if the theme has no image for this terrain
-                    color = TERRAIN_COLORS.get(tile.terrain, (255, 0, 255))
+                    color = TERRAIN_TYPES.get(tile.terrain, (255, 0, 255))
                     pygame.draw.rect(screen, color, (x, y, TILE_SIZE, TILE_SIZE))

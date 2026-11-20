@@ -32,4 +32,4 @@ COLOR_PANEL_BORDER = (60, 60, 100)
 
 
 # --- Colors terrain ---
-TERRAIN_COLORS = {"road": (80, 80, 90), "grass": (60, 140, 60), "dirt": (120, 85, 50), "void": (0, 0, 0), "wall": (40, 40, 40)}
+TERRAIN_TYPES = {"road": (80, 80, 90), "grass": (60, 140, 60), "dirt": (120, 85, 50), "void": (0, 0, 0), "wall": (40, 40, 40), "tree" : (60, 200, 60)}
