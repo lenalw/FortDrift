@@ -1,9 +1,13 @@
 from view.theme import Theme
 
+
 class ForestTheme(Theme):
+    """Forest theme: its tile images are in assets/tiles/forest/"""
+
     def __init__(self, assets):
-        super().__init__(assets)
+        """Loads the forest tile images"""
+        super().__init__(assets, "forest")
 
     def draw_decor(self, screen):
-        """fonction qui permet de dessiner l'ambiance du thème"""
+        """Draws the ambiance of the forest theme"""
         pass
