@@ -47,6 +47,10 @@ class GameController:
             self.model.state = GameState.RACING
         elif key == pygame.K_ESCAPE:
             self.quit()
+        elif key == pygame.K_LEFT:
+            self.view.change_theme(-1)
+        elif key == pygame.K_RIGHT:
+            self.view.change_theme(1)
 
     def update(self) -> None:
         if self.model.state != GameState.RACING:

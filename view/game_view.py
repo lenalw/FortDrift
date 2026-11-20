@@ -14,7 +14,11 @@ class GameView:
         self.screen = screen
         self.font = pygame.font.SysFont("Arial", 24)
         self.assets = AssetManager()
-        self.circuit_renderer = CircuitRenderer(self.assets)
+        self.circuit_renderer = CircuitRenderer()
+
+    def set_theme(self, theme) -> None:
+        """Sets the Theme chosen by the user (None uses the terrain colors)"""
+        self.circuit_renderer.theme = theme
 
     def draw(self, model: GameModel) -> None:
         self.screen.fill(COLOR_BG)
