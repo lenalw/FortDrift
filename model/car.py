@@ -1,7 +1,7 @@
 import pygame
 import math
 from constants import (
-    CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE
+    CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE, CAR_FRICTION, CAR_BRAKE, CAR_MAX_REVERSE,CAR_TURN_SPEED
 )
 
 
@@ -17,8 +17,22 @@ class Car:
     def accelerate(self) -> None:
         self.speed += CAR_ACCELERATION
 
-    def update_position(self) -> None:
-        self.y += self.speed
+    def brake(self):
+        self.speed = max(self.speed - CAR_BRAKE, -CAR_MAX_REVERSE)  # goes negative = reverse
+
+    def turn(self, direction):
+        if self.speed == 0:
+            return                          # can't turn while stopped
+        sign = 1 if self.speed > 0 else -1  # steering flips when reversing
+        self.angle += direction * CAR_TURN_SPEED * sign
+
+    def update_position(self):
+        rad = math.radians(self.angle)
+        self.x += self.speed * math.cos(rad)
+        self.y -= self.speed * math.sin(rad)   # minus because screen y points down
+        self.speed *= CAR_FRICTION             # slows down when no key is held
+
+  
 
     def build_sprite(self) -> pygame.Surface:
         surf = pygame.Surface((CAR_WIDTH, CAR_HEIGHT), pygame.SRCALPHA)

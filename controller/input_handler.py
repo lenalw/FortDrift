@@ -2,8 +2,12 @@ import pygame
 
 
 MAPPING = {
-    pygame.K_UP:     "accelerate",
+    pygame.K_UP:    "accelerate",
+    pygame.K_DOWN:  "brake",
+    pygame.K_LEFT:  "left",
+    pygame.K_RIGHT: "right",
 }
+
 
 
 class InputHandler:

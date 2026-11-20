@@ -12,7 +12,11 @@ GRID_ROWS = 12
 CAR_ACCELERATION = 0.05
 CAR_WIDTH = 30
 CAR_HEIGHT = 50
-
+CAR_BRAKE = 0.1
+CAR_MAX_SPEED = 6.0
+CAR_MAX_REVERSE = 2.0
+CAR_TURN_SPEED = 3.0   # degrees per frame
+CAR_FRICTION = 0.99
 
 class GameState:
     MENU = "menu"
