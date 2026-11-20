@@ -1,9 +1,13 @@
 from view.theme import Theme
 
+
 class CityTheme(Theme):
+    """City theme: its tile images are in assets/tiles/city/"""
+
     def __init__(self, assets):
-        super().__init__(assets)
-    
+        """Loads the city tile images"""
+        super().__init__(assets, "city")
+
     def draw_decor(self, screen):
-        """fonction qui permet de dessiner l'ambiance du thème"""
+        """Draws the ambiance of the city theme"""
         pass
