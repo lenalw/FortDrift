@@ -8,13 +8,12 @@ class AssetManager:
         self.elements = dict()
         for path in ASSETS_DIR.rglob("*.png"):
              name = path.relative_to(ASSETS_DIR).with_suffix("").as_posix()
-
              self.elements[name] = pygame.image.load(path).convert_alpha()
        
 
     def get(self, name):
-        """Returns the image (Surface) associated to name
+        """Returns the image (Surface) associated to name or None if no image is found
         ex : 'cars/res_car'
         """
-        return self.elements[name]
+        return self.elements.get(name)
     
