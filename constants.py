@@ -32,4 +32,10 @@ COLOR_PANEL_BORDER = (60, 60, 100)
 
 
 # --- Colors terrain ---
-TERRAIN_TYPES = {"road": (80, 80, 90), "grass": (60, 140, 60), "dirt": (120, 85, 50), "void": (0, 0, 0), "wall": (40, 40, 40), "tree" : (60, 200, 60)}
+TERRAIN_TYPES = {"road": (80, 80, 90), "grass": (60, 140, 60), "dirt": (120, 85, 50), "void": (0, 0, 0), "wall": (40, 40, 40), "tree" : (60, 200, 60), "water" : (40, 40, 140)}
+
+
+# --- terrain letters ---
+LETTER_TO_TERRAIN = {"R": "road", "G": "grass", "D": "dirt", "V": "void", "W": "wall", "T": "tree", "~": "water"}
+
+LETTER_TO_BLOCK = {"C": "checkpoint", "F": "finish", "B": "boost", "1": "start_1", "2": "start_2"}
