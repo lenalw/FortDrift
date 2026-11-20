@@ -1,5 +1,6 @@
 from pathlib import Path
 ASSETS_DIR = Path(__file__).parent / "assets"
+CIRCUITS_DIR = Path(__file__).parent / "circuits"
 
 WINDOW_WIDTH = 1024
 WINDOW_HEIGHT = 768

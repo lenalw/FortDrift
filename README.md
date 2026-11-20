@@ -37,3 +37,7 @@ Le fichier `.env` est ignoré par Git grâce à `.gitignore`. Ne pas y placer de
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+# Note on IA usage
+
+circuits/test_track.txt was generated with AI, only to avoid typing the grid letter by letter
