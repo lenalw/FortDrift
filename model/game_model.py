@@ -1,7 +1,6 @@
-from constants import GameState, GRID_ROWS, GRID_COLS
+from constants import GameState, CIRCUITS_DIR
 from model.car import Car
 from model.circuit import Circuit
-from model.road_tile import RoadTile
 
 
 class GameModel:
@@ -11,14 +10,18 @@ class GameModel:
         self.circuit: Circuit | None = None
         self.car: Car | None = None
 
-    def load_circuit(self) -> None:
-        grid = [[RoadTile(col=col_idx, row=row_idx)
-                for row_idx in range(GRID_COLS)] for col_idx in range(GRID_ROWS)]
-        self.circuit = Circuit(grid=grid)
+    def load_circuit(self, name: str = "test_track") -> None:
+        """Loads circuits/<name>.txt and places the car on it"""
+        self.circuit = Circuit.from_file(CIRCUITS_DIR / f"{name}.txt")
         self.spawn_car()
 
     def spawn_car(self) -> None:
-        self.car = Car(7, 1)
+        """Places the car on the start tile (or top-left tile if there is none)"""
+        start = self.circuit.find_block("start_1")
+        if start is None:
+            self.car = Car(0, 0)
+        else:
+            self.car = Car(start.col, start.row)
 
     def update(self) -> None:
         if self.state != GameState.RACING or self.circuit is None:
