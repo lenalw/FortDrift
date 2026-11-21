@@ -33,14 +33,15 @@ class Car:
         self.speed *= CAR_FRICTION             # slows down when no key is held
 
   
+## ~~ Lena : for now I'm commenting these but i'll delete them cuz the visuals are taken care of in /view/car_view c:
 
-    def build_sprite(self) -> pygame.Surface:
-        surf = pygame.Surface((CAR_WIDTH, CAR_HEIGHT), pygame.SRCALPHA)
-        pygame.draw.rect(surf, (255, 0, 0), (0, 0, CAR_WIDTH,
-                         CAR_HEIGHT), border_radius=5)
-        return surf
-
-    def get_rotated_sprite(self) -> tuple[pygame.Surface, pygame.Rect]:
-        rotated = pygame.transform.rotate(self.sprite, -self.angle)
-        rect = rotated.get_rect(center=(int(self.x), int(self.y)))
-        return rotated, rect
+    #def build_sprite(self) -> pygame.Surface:
+    #    surf = pygame.Surface((CAR_WIDTH, CAR_HEIGHT), pygame.SRCALPHA)
+    #    pygame.draw.rect(surf, (255, 0, 0), (0, 0, CAR_WIDTH,
+    #                     CAR_HEIGHT), border_radius=5)
+    #    return surf
+#
+    #def get_rotated_sprite(self) -> tuple[pygame.Surface, pygame.Rect]:
+    #    rotated = pygame.transform.rotate(self.sprite, -self.angle)
+    #    rect = rotated.get_rect(center=(int(self.x), int(self.y)))
+    #    return rotated, rect
