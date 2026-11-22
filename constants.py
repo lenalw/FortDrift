@@ -33,10 +33,21 @@ COLOR_PANEL_BORDER = (60, 60, 100)
 
 
 # --- Colors terrain ---
-TERRAIN_TYPES = {"road": (80, 80, 90), "grass": (60, 140, 60), "dirt": (120, 85, 50), "void": (0, 0, 0), "wall": (40, 40, 40), "tree" : (60, 200, 60), "water" : (40, 40, 140)}
+TERRAIN_TYPES = {"road": (80, 80, 90), "grass": (60, 140, 60), "dirt": (120, 85, 50), "ice": (185, 225, 245), "void": (0, 0, 0), "wall": (40, 40, 40), "tree" : (60, 200, 60), "water" : (40, 40, 140)}
 
 
 # --- terrain letters ---
-LETTER_TO_TERRAIN = {"R": "road", "G": "grass", "D": "dirt", "V": "void", "W": "wall", "T": "tree", "~": "water"}
+LETTER_TO_TERRAIN = {"R": "road", "G": "grass", "D": "dirt", "I": "ice", "V": "void", "W": "wall", "T": "tree", "~": "water"}
 
 LETTER_TO_BLOCK = {"C": "checkpoint", "F": "finish", "B": "boost", "1": "start_1", "2": "start_2"}
+
+
+# --- Colors blocks (used when there is no image in assets/blocks/) ---
+BLOCK_COLORS = {
+    "checkpoint": (0, 180, 255, 90), #4th value = transparency (0-255)
+    "boost": (255, 140, 0),
+    "finish_light": (240, 240, 240),
+    "finish_dark": (20, 20, 20),
+    "start": (240, 240, 240),
+}
+FINISH_SQUARES = 4 #the finish tile is a 4x4 checkerboard ~~ for now

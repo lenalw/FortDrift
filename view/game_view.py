@@ -17,7 +17,7 @@ class GameView:
         self.screen = screen
         self.font = pygame.font.SysFont("Arial", 24)
         self.assets = AssetManager()
-        self.circuit_renderer = CircuitRenderer()
+        self.circuit_renderer = CircuitRenderer(self.assets)
 
         self.themes = [None, ForestTheme(self.assets), CityTheme(self.assets)]
         self.theme_index = 0 #None default, will be chosen by the user
