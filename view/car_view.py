@@ -1,9 +1,13 @@
 import pygame
+from constants import CAR_HEIGHT, CAR_WIDTH
 
 class CarSprite:
-    def __init__(self, asset, name, car):
+    def __init__(self, assets, car):
         # car images point up, but angle 0 means facing right in the model
-        img = asset.get(name)
+        img = assets.get("cars/" + car.design)
+        if img is None : 
+            raise ValueError (f"The design {car.design} is not found.")
+        img = pygame.transform.smoothscale(img, (CAR_WIDTH, CAR_HEIGHT))
         image = pygame.transform.rotate(img, -90)
 
         self.image = image
@@ -19,4 +23,4 @@ class CarSprite:
         turned = pygame.transform.rotate(self.image, angle)
         # the rotated img is bigger than the original so center it on the car position
         new_pos = turned.get_rect(center = (x, y))
-        screen.blit(turned, new_pos) 
+        screen.blit(turned, new_pos)

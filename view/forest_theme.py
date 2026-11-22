@@ -7,6 +7,7 @@ class ForestTheme(Theme):
     def __init__(self, assets):
         """Loads the forest tile images"""
         super().__init__(assets, "forest")
+        self.name = "Forest"
 
     def draw_decor(self, screen):
         """Draws the ambiance of the forest theme"""

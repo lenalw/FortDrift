@@ -7,12 +7,15 @@ from constants import (
 
 class Car:
 
-    def __init__(self, start_col: int, start_row: int):
+    def __init__(self, start_col: int, start_row: int, design: str = "sedan/orange"):
+        # design is the car image name relative to assets/cars/
+        # ex: "sedan/orange"
+        self.design = design
         self.x = start_col * TILE_SIZE + TILE_SIZE // 2
         self.y = start_row * TILE_SIZE + TILE_SIZE // 2
         self.speed: float = 0.0
         self.angle: float = 0.0
-        self.sprite = self.build_sprite()
+        # self.sprite = self.build_sprite()
 
     def accelerate(self) -> None:
         self.speed += CAR_ACCELERATION

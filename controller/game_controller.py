@@ -44,6 +44,7 @@ class GameController:
     def handle_menu_key(self, key: int) -> None:
         if key == pygame.K_RETURN:
             self.model.load_circuit()
+            self.view.set_cars([self.model.car]) #~~L : à modifier une fois que modele est maj
             self.model.state = GameState.RACING
         elif key == pygame.K_ESCAPE:
             self.quit()
@@ -51,6 +52,7 @@ class GameController:
             self.view.change_theme(-1)
         elif key == pygame.K_RIGHT:
             self.view.change_theme(1)
+
 
     def update(self) -> None:
         if self.model.state != GameState.RACING:

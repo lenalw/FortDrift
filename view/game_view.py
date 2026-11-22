@@ -7,6 +7,9 @@ from constants import (
 from model.game_model import GameModel
 from view.asset_manager import AssetManager
 from view.circuit_renderer import CircuitRenderer
+from view.car_view import CarSprite
+from view.forest_theme import ForestTheme
+from view.city_theme import CityTheme
 
 class GameView:
 
@@ -15,6 +18,11 @@ class GameView:
         self.font = pygame.font.SysFont("Arial", 24)
         self.assets = AssetManager()
         self.circuit_renderer = CircuitRenderer()
+
+        self.themes = [None, ForestTheme(self.assets), CityTheme(self.assets)]
+        self.theme_index = 0 #None default, will be chosen by the user
+
+        self.cars = []
 
     def set_theme(self, theme) -> None:
         """Sets the Theme chosen by the user (None uses the terrain colors)"""
@@ -35,6 +43,16 @@ class GameView:
             "Jeu de course 2D", True, COLOR_ACCENT)
         self.screen.blit(title_surf, title_surf.get_rect(center=(cx, 160)))
 
+        current_theme = self.themes[self.theme_index]
+
+        if current_theme is None : 
+            name = "Couleur"
+        else : 
+            name = current_theme.name
+        theme_name = self.font.render(f"Theme : {name}", True, COLOR_ACCENT)
+        self.screen.blit(theme_name, theme_name.get_rect(center=(cx, 500)))
+
+
         options = [("JOUER (Enter)", GameState.RACING),
                    ("QUITTER (Escape)", None)]
         for i, (label, _) in enumerate(options):
@@ -53,5 +71,16 @@ class GameView:
         
         self.circuit_renderer.draw(self.screen, model.circuit)
         
-        surf, rect = model.car.get_rotated_sprite()
-        self.screen.blit(surf, rect)
+        for car in self.cars:
+            car.draw(self.screen)
+
+
+    def change_theme(self, direction):
+        self.theme_index = (self.theme_index + direction) % len(self.themes)
+        self.set_theme(self.themes[self.theme_index])
+
+    def set_cars(self, cars):
+        """ Sets the cars at the start of each new race based on the players choice"""
+        self.set_cars = []
+        for car in cars : 
+            self.cars.append(CarSprite(self.assets, car))
