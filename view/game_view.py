@@ -81,6 +81,6 @@ class GameView:
 
     def set_cars(self, cars):
         """ Sets the cars at the start of each new race based on the players choice"""
-        self.set_cars = []
+        self.cars = []
         for car in cars : 
             self.cars.append(CarSprite(self.assets, car))
