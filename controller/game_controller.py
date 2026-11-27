@@ -98,8 +98,8 @@ class GameController:
             self.model.state = GameState.CIRCUIT
 
         elif key == pygame.K_RETURN:
-            self.model.load_circuit()
-            self.view.set_cars([self.model.car]) #~~L : à modifier une fois que modele est maj
+            self.model.load_circuit(self.model.get_circuit_name())
+            self.view.set_cars(self.model.cars)
             self.model.state = GameState.RACING    
 
     def update(self) -> None:
@@ -107,7 +107,8 @@ class GameController:
             return
 
         p1_input = self.input_handler.get_inputs()
-        car = self.model.car
+        # only player 1 is driven for now, player 2 keys are not mapped yet
+        car = self.model.cars[0]
         self.apply_input(car, p1_input)
         self.model.update()
 
