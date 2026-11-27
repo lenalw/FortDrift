@@ -23,6 +23,10 @@ CAR_FRICTION = 0.99
 class GameState:
     MENU = "menu"
     RACING = "racing"
+    THEME = "theme"
+    CIRCUIT = "circuit"
+    CAR = "car"
+    FINISHED = "finished"
 
 
 # --- Couleurs UI ---
