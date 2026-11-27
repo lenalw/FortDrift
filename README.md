@@ -1,13 +1,15 @@
-Jeu de course 2D réalisé en Python avec Pygame
+2D racing game made in Python with Pygame
 
-## Prérequis
+## Requirements
 
-- Python 3.10 ou plus récent
-- Un terminal et un environnement graphique
+- Python 3.10 or newer
+- A terminal and a graphical environment
 
-## Installation et lancement
+## Installation and launch
 
-Depuis la racine du projet :
+From the project root:
+
+### Linux / macOS
 
 ```bash
 python3 -m venv .venv
@@ -18,11 +20,20 @@ cp .env.example .env
 python main.py
 ```
 
-Sur Windows (PowerShell), remplacer `source .venv/bin/activate` par `.venv\Scripts\Activate.ps1` et `cp .env.example .env` par `Copy-Item .env.example .env`.
+### Windows (PowerShell)
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+python main.py
+```
 
 ## Configuration
 
-La fenêtre peut être configurée dans `.env` :
+The window can be configured in `.env`:
 
 ```env
 WINDOW_WIDTH=1024
@@ -30,13 +41,19 @@ WINDOW_HEIGHT=768
 FPS=60
 ```
 
-Le fichier `.env` est ignoré par Git grâce à `.gitignore`. Ne pas y placer de secrets destinés au dépôt.
+The `.env` file is ignored by Git (see `.gitignore`). Do not put secrets meant for the repository in it.
 
 ## Tests
 
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+## Credits
+
+### Font
+
+- **Jersey 10** by The Soft Type Project Authors ([github.com/scfried/soft-type-jersey](https://github.com/scfried/soft-type-jersey)), licensed under the SIL Open Font License 1.1 (see `assets/fonts/OFL.txt`)
 
 # Note on IA usage
 
