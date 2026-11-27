@@ -1,7 +1,7 @@
 import pygame
 import math
 from constants import (
-    CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE, CAR_FRICTION, CAR_BRAKE, CAR_MAX_REVERSE,CAR_TURN_SPEED,
+    CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE, CAR_BRAKE, CAR_MAX_REVERSE,CAR_TURN_SPEED,
     CAR_MAX_SPEED, CAR_REVERSE_ACCELERATION, CAR_SHIFT_MAX_SPEED
 )
 
@@ -51,7 +51,7 @@ class Car:
         rad = math.radians(self.angle)
         self.x += self.speed * math.cos(rad)
         self.y -= self.speed * math.sin(rad)   # minus because screen y points down
-        self.speed *= CAR_FRICTION             # slows down when no key is held
+        self.speed *= self.terrain.ground_friction          # slows down when no key is held
 
   
 ## ~~ Lena : for now I'm commenting these but i'll delete them cuz the visuals are taken care of in /view/car_view c:
