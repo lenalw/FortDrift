@@ -55,7 +55,6 @@ class GameController:
     def handle_racing_key(self, key: int) -> None:
         if key == pygame.K_ESCAPE:
             self.model.state = GameState.MENU # ESC go back to the menu instead:
-            
     
     def handle_menu_key(self, key: int) -> None:
         if key == pygame.K_RETURN:
@@ -115,6 +114,8 @@ class GameController:
     def apply_input(self, car, player_input) -> None:
         if player_input['accelerate']:
             car.accelerate()
+        if player_input['reverse']:
+            car.reverse()
         if player_input['brake']:
             car.brake()
         if player_input['left']:

@@ -1,7 +1,8 @@
 import pygame
 import math
 from constants import (
-    CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE, CAR_FRICTION, CAR_BRAKE, CAR_MAX_REVERSE,CAR_TURN_SPEED
+    CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE, CAR_BRAKE, CAR_MAX_REVERSE,CAR_TURN_SPEED,
+    CAR_MAX_SPEED, CAR_REVERSE_ACCELERATION
 )
 
 from model.terrain import Terrain, get_terrain # need to import for car physics in controller 
@@ -19,12 +20,19 @@ class Car:
         self.angle: float = 0.0
         self.terrain: Terrain = get_terrain("road") # car gets terrain type
         # self.sprite = self.build_sprite()
+    
+    def accelerate(self) -> None: # Engine pushes the car forward, up to its top speed
+        self.speed = min(self.speed + CAR_ACCELERATION * self.terrain.traction, CAR_MAX_SPEED)
 
-    def accelerate(self) -> None:
-        self.speed += CAR_ACCELERATION * self.terrain.traction
+    def reverse(self) -> None: # Engine pushes the car backward, weaker and slower than forward
+        self.speed = max(self.speed - CAR_REVERSE_ACCELERATION * self.terrain.traction, -CAR_MAX_REVERSE)
 
-    def brake(self):
-        self.speed = max(self.speed - CAR_BRAKE * self.terrain.traction, -CAR_MAX_REVERSE)  # goes negative = reverse
+    def brake(self) -> None: # Slows the car down toward 0 without ever changing its direction
+        force = CAR_BRAKE * self.terrain.traction
+        if self.speed > 0:
+            self.speed = max(self.speed - force, 0.0)
+        else:
+            self.speed = min(self.speed + force, 0.0)
 
     def turn(self, direction):
         if self.speed == 0:
@@ -32,12 +40,12 @@ class Car:
         sign = 1 if self.speed > 0 else -1  # steering flips when reversing
         self.angle += direction * CAR_TURN_SPEED * sign
 
-    def update_position(self, terrain: Terrain) -> None:
+    def update(self, terrain: Terrain) -> None:
         self.terrain = terrain # needs terrain reference
         rad = math.radians(self.angle)
         self.x += self.speed * math.cos(rad)
         self.y -= self.speed * math.sin(rad)   # minus because screen y points down
-        self.speed *= CAR_FRICTION             # slows down when no key is held
+        self.speed *= self.terrain.ground_friction          # slows down when no key is held
 
   
 ## ~~ Lena : for now I'm commenting these but i'll delete them cuz the visuals are taken care of in /view/car_view c:

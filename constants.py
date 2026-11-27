@@ -12,6 +12,7 @@ GRID_COLS = 16
 GRID_ROWS = 12
 
 CAR_ACCELERATION = 0.05
+CAR_REVERSE_ACCELERATION = 0.03   # reversing is weaker than going forward
 CAR_WIDTH = 30
 CAR_HEIGHT = 50
 CAR_BRAKE = 0.1
