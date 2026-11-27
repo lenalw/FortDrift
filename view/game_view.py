@@ -2,7 +2,7 @@ import pygame
 from constants import (
     WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE,
     COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER,
-    GameState, FONT_PATH, TERRAIN_TYPES
+    COLOR_HINT, GameState, FONT_PATH, FONT_SIZE, HINT_FONT_SIZE, TERRAIN_TYPES
 )
 from model.game_model import GameModel
 from view.asset_manager import AssetManager
@@ -15,7 +15,8 @@ class GameView:
 
     def __init__(self, screen: pygame.Surface):
         self.screen = screen
-        self.font = pygame.font.Font(FONT_PATH, 30)
+        self.font = pygame.font.Font(FONT_PATH, FONT_SIZE)
+        self.hint_font = pygame.font.Font(FONT_PATH, HINT_FONT_SIZE)
         self.assets = AssetManager()
         self.circuit_renderer = CircuitRenderer(self.assets)
 
@@ -107,13 +108,13 @@ class GameView:
         theme_name = self.font.render(f"<   Theme : {name}   >", False, COLOR_ACCENT)
         self.screen.blit(theme_name, theme_name.get_rect(center=(cx, 500)))
 
-        self._draw_hint("Left/Right : change · Enter : confirm · Esc : back ")
+        self._draw_hint("Left/Right : change   ·   Enter : confirm   ·   Esc : back")
 
   
     def _draw_circuit_choice(self, model):
         self._draw_title("Circuit choice")
         
-        self._draw_hint("Use the arrows of your keyboard to switch circuits and Enter to confirm your choice")
+        self._draw_hint("Left/Right : change circuit   ·   Enter : confirm   ·   Esc : back")
 
         
 
@@ -132,7 +133,7 @@ class GameView:
         #    self.screen.blit(title_surf, title_surf.get_rect(center=(cx, 200)))
 
         
-        self._draw_hint("Use the arrows of your keyboard to switch between car types and colors and Enter to confirm your choice. The player 1 chooses his car type and color first. Once he presses enter, the players 2 turn is on.")
+        self._draw_hint("Player 1 first, then Player 2   ·   Left/Right : change   ·   Enter : confirm")
 
     
     def _draw_finished(self, model):
@@ -141,7 +142,7 @@ class GameView:
         self._draw_title("Party finished")
 
 
-        self._draw_hint("Use the arrows of your keyboard to switch themes and Enter to confirm your choice")
+        self._draw_hint("Enter : back to menu")
          
          
 
@@ -156,6 +157,5 @@ class GameView:
     def _draw_hint(self, text):
         cx = WINDOW_WIDTH // 2
         cy = WINDOW_HEIGHT - 100
-        title_surf = self.font.render(
-            text, False, COLOR_ACCENT)
-        self.screen.blit(title_surf, title_surf.get_rect(center=(cx, cy)))
+        hint_surf = self.hint_font.render(text, False, COLOR_HINT)
+        self.screen.blit(hint_surf, hint_surf.get_rect(center=(cx, cy)))
