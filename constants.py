@@ -41,6 +41,10 @@ COLOR_HINT = (170, 150, 200) # softer than the text so the hints don't draw atte
 FONT_SIZE = 30
 HINT_FONT_SIZE = 24
 
+# size of the circuit preview in the circuit menu (4:3 like the window)
+PREVIEW_WIDTH = 360
+PREVIEW_HEIGHT = 270
+
 
 # --- Colors terrain ---
 TERRAIN_TYPES = {"road": (80, 80, 90), "grass": (60, 140, 60), "dirt": (120, 85, 50), "ice": (185, 225, 245), "void": (0, 0, 0), "wall": (40, 40, 40), "tree" : (60, 200, 60), "water" : (40, 40, 140)}

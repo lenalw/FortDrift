@@ -2,7 +2,8 @@ import pygame
 from constants import (
     WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE,
     COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER,
-    COLOR_HINT, GameState, FONT_PATH, FONT_SIZE, HINT_FONT_SIZE, TERRAIN_TYPES
+    COLOR_HINT, GameState, FONT_PATH, FONT_SIZE, HINT_FONT_SIZE, TERRAIN_TYPES,
+    PREVIEW_WIDTH, PREVIEW_HEIGHT
 )
 from model.game_model import GameModel
 from view.asset_manager import AssetManager
@@ -24,6 +25,9 @@ class GameView:
         self.theme_index = 0 #None default, will be chosen by the user
 
         self.cars = []
+
+        # circuit name -> preview image already scaled, so we scale each image only once
+        self.previews = dict()
 
     def set_theme(self, theme) -> None:
         """Sets the Theme chosen by the user (None uses the terrain colors)"""
@@ -112,8 +116,29 @@ class GameView:
 
   
     def _draw_circuit_choice(self, model):
+        cx = WINDOW_WIDTH // 2
+
         self._draw_title("Circuit choice")
-        
+        current_circuit = model.get_circuit_name()
+
+        # preview zone between the title and the circuit name
+        rect = pygame.Rect(0, 0, PREVIEW_WIDTH, PREVIEW_HEIGHT)
+        rect.center = (cx, 330)
+
+        preview = self._get_preview(current_circuit)
+        if preview is not None:
+            self.screen.blit(preview, rect.topleft)
+        else:
+            # no screenshot yet for this circuit: empty panel instead
+            pygame.draw.rect(self.screen, COLOR_PANEL, rect, border_radius=8)
+            no_preview = self.hint_font.render("No preview", False, COLOR_HINT)
+            self.screen.blit(no_preview, no_preview.get_rect(center=rect.center))
+            
+        pygame.draw.rect(self.screen, COLOR_PANEL_BORDER, rect, 2, border_radius=8)
+
+        circuit_name = self.font.render(f"<   Circuit : {current_circuit}   >", False, COLOR_ACCENT)
+        self.screen.blit(circuit_name, circuit_name.get_rect(center=(cx, 500)))
+
         self._draw_hint("Left/Right : change circuit   ·   Enter : confirm   ·   Esc : back")
 
         
@@ -141,12 +166,22 @@ class GameView:
         
         self._draw_title("Party finished")
 
-
         self._draw_hint("Enter : back to menu")
          
          
 
     #helper functions
+    def _get_preview(self, circuit_name):
+        """Returns the preview image of the circuit scaled to the preview size, or None if there is no
+        assets/previews/<circuit_name>.png. The scaled image is kept in self.previews for the next frames"""
+        if circuit_name not in self.previews:
+            image = self.assets.get(f"previews/{circuit_name}")
+            if image is not None:
+                image = pygame.transform.smoothscale(image, (PREVIEW_WIDTH, PREVIEW_HEIGHT))
+            # None is stored too, so we don't search a missing image again every frame
+            self.previews[circuit_name] = image
+        return self.previews[circuit_name]
+
     def _draw_title(self, text):
         cx = WINDOW_WIDTH // 2
                          
