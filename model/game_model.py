@@ -1,7 +1,7 @@
 from constants import GameState, CIRCUITS_DIR
 from model.car import Car
 from model.circuit import Circuit
-
+from model.terrain import get_terrain
 
 class GameModel:
 
@@ -26,4 +26,6 @@ class GameModel:
     def update(self) -> None:
         if self.state != GameState.RACING or self.circuit is None:
             return
-        self.car.update_position()
+        tile = self.circuit.get_tile_at_pixel(self.car.x, self.car.y)
+        terrain_name = tile.terrain if tile else "void"
+        self.car.update(get_terrain(terrain_name))

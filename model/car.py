@@ -21,10 +21,10 @@ class Car:
         # self.sprite = self.build_sprite()
 
     def accelerate(self) -> None:
-        self.speed += CAR_ACCELERATION*self.terrain.traction
+        self.speed += CAR_ACCELERATION * self.terrain.traction
 
     def brake(self):
-        self.speed = max(self.speed - CAR_BRAKE*self.terrain.traction, -CAR_MAX_REVERSE)  # goes negative = reverse
+        self.speed = max(self.speed - CAR_BRAKE * self.terrain.traction, -CAR_MAX_REVERSE)  # goes negative = reverse
 
     def turn(self, direction):
         if self.speed == 0:
