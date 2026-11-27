@@ -4,6 +4,8 @@ from constants import (
     CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE, CAR_FRICTION, CAR_BRAKE, CAR_MAX_REVERSE,CAR_TURN_SPEED
 )
 
+from model.terrain import Terrain, get_terrain # need to import for car physics in controller 
+
 
 class Car:
 
@@ -15,13 +17,14 @@ class Car:
         self.y = start_row * TILE_SIZE + TILE_SIZE // 2
         self.speed: float = 0.0
         self.angle: float = 0.0
+        self.terrain: Terrain = get_terrain("road") # car gets terrain type
         # self.sprite = self.build_sprite()
 
     def accelerate(self) -> None:
-        self.speed += CAR_ACCELERATION
+        self.speed += CAR_ACCELERATION*self.terrain.traction
 
     def brake(self):
-        self.speed = max(self.speed - CAR_BRAKE, -CAR_MAX_REVERSE)  # goes negative = reverse
+        self.speed = max(self.speed - CAR_BRAKE*self.terrain.traction, -CAR_MAX_REVERSE)  # goes negative = reverse
 
     def turn(self, direction):
         if self.speed == 0:
@@ -29,7 +32,8 @@ class Car:
         sign = 1 if self.speed > 0 else -1  # steering flips when reversing
         self.angle += direction * CAR_TURN_SPEED * sign
 
-    def update_position(self):
+    def update_position(self, terrain: Terrain) -> None:
+        self.terrain = terrain # needs terrain reference
         rad = math.radians(self.angle)
         self.x += self.speed * math.cos(rad)
         self.y -= self.speed * math.sin(rad)   # minus because screen y points down
