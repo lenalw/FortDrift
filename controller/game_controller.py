@@ -46,7 +46,8 @@ class GameController:
     def handle_racing_key(self, key: int) -> None:
         if key == pygame.K_ESCAPE:
             self.model.state = GameState.MENU # ESC go back to the menu instead:
-            
+        elif key == pygame.K_RSHIFT:
+            self.model.car.shift_gear()
     
     def handle_menu_key(self, key: int) -> None:
         if key == pygame.K_RETURN:
