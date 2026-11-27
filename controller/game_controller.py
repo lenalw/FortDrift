@@ -35,11 +35,20 @@ class GameController:
                 self.handle_keydown(event.key)
 
     def handle_keydown(self, key: int) -> None:
-
+        """ """
         state = self.model.state
-
         if state == GameState.MENU:
             self.handle_menu_key(key)
+        
+        elif state == GameState.THEME:
+            self.handle_theme_key(key)
+        
+        elif state == GameState.CIRCUIT:
+            self.handle_circuit_key(key)
+        
+        elif state == GameState.CAR:
+            self.handle_car_key(key)
+                                
         elif state == GameState.RACING:
             self.handle_racing_key(key)
     
@@ -50,16 +59,49 @@ class GameController:
     
     def handle_menu_key(self, key: int) -> None:
         if key == pygame.K_RETURN:
-            self.model.load_circuit()
-            self.view.set_cars([self.model.car]) #~~L : à modifier une fois que modele est maj
-            self.model.state = GameState.RACING
+            self.model.state = GameState.THEME
         elif key == pygame.K_ESCAPE:
             self.quit()
-        elif key == pygame.K_LEFT:
+        
+    def handle_theme_key(self, key: int) -> None:
+        if key == pygame.K_LEFT:
             self.view.change_theme(-1)
         elif key == pygame.K_RIGHT:
             self.view.change_theme(1)
 
+        elif key == pygame.K_ESCAPE:
+            self.model.state = GameState.MENU
+            
+        elif key == pygame.K_RETURN:
+            self.model.state = GameState.CIRCUIT
+
+    def handle_circuit_key(self, key: int) -> None:
+        #~~ Lena : fonction  change_circuit à ajouter dans model   
+        if key == pygame.K_LEFT:
+            self.model.change_circuit(-1)
+        elif key == pygame.K_RIGHT:
+            self.model.change_circuit(1)
+
+        elif key == pygame.K_ESCAPE:
+            self.model.state = GameState.THEME
+
+        elif key == pygame.K_RETURN:
+            self.model.state = GameState.CAR
+
+    def handle_car_key(self, key: int) -> None:
+        #~~ Lena : fonction  change_car ou un truc du genre à ajouter dans model   
+        if key == pygame.K_LEFT:
+            self.model.change_car(-1)
+        elif key == pygame.K_RIGHT:
+            self.model.change_car(1)
+
+        elif key == pygame.K_ESCAPE:
+            self.model.state = GameState.CIRCUIT
+
+        elif key == pygame.K_RETURN:
+            self.model.load_circuit()
+            self.view.set_cars([self.model.car]) #~~L : à modifier une fois que modele est maj
+            self.model.state = GameState.RACING    
 
     def update(self) -> None:
         if self.model.state != GameState.RACING:
