@@ -30,11 +30,15 @@ class GameState:
 
 
 # --- Couleurs UI ---
-COLOR_BG = (15, 15, 25)
-COLOR_TEXT = (240, 240, 240)
-COLOR_ACCENT = (255, 200, 0)
-COLOR_PANEL = (30, 30, 50)
-COLOR_PANEL_BORDER = (60, 60, 100)
+COLOR_BG = (20, 12, 36)
+COLOR_TEXT = (245, 235, 255)
+COLOR_ACCENT = (0, 230, 255)
+COLOR_PANEL = (40, 24, 64)
+COLOR_PANEL_BORDER = (255, 60, 170)
+COLOR_HINT = (170, 150, 200) # softer than the text so the hints don't draw attention
+
+FONT_SIZE = 30
+HINT_FONT_SIZE = 24
 
 
 # --- Colors terrain ---
