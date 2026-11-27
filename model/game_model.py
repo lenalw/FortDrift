@@ -48,4 +48,14 @@ class GameModel:
         for car in self.cars:
             tile = self.circuit.get_tile_at_pixel(car.x, car.y)
             terrain_name = tile.terrain if tile else "void"
-            car.update_position(get_terrain(terrain_name))
+            car.update(get_terrain(terrain_name))
+
+    def change_circuit(self, direction):
+        self.circuit_index = (self.circuit_index + direction) % len(self.circuit_names)
+        self.circuit = self.circuit_names[self.circuit_index]
+
+    def get_circuit_name(self):
+        return self.circuit_names[self.circuit_index]
+
+    def get_circuits(self) : 
+        return self.circuit_names
