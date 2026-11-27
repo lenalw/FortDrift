@@ -1,6 +1,7 @@
 from pathlib import Path
 ASSETS_DIR = Path(__file__).parent / "assets"
 CIRCUITS_DIR = Path(__file__).parent / "circuits"
+FONT_PATH = ASSETS_DIR / "fonts" / "Jersey10-Regular.ttf"
 
 WINDOW_WIDTH = 1024
 WINDOW_HEIGHT = 768
