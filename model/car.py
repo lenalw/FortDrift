@@ -1,7 +1,8 @@
 import pygame
 import math
 from constants import (
-    CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE, CAR_FRICTION, CAR_BRAKE, CAR_MAX_REVERSE,CAR_TURN_SPEED
+    CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE, CAR_FRICTION, CAR_BRAKE, CAR_MAX_REVERSE,CAR_TURN_SPEED,
+    CAR_MAX_SPEED, CAR_REVERSE_ACCELERATION, CAR_SHIFT_MAX_SPEED
 )
 
 from model.terrain import Terrain, get_terrain # need to import for car physics in controller 
@@ -15,16 +16,29 @@ class Car:
         self.design = design
         self.x = start_col * TILE_SIZE + TILE_SIZE // 2
         self.y = start_row * TILE_SIZE + TILE_SIZE // 2
+        self.gear: str = "D"   # "D" = drive, "R" = reverse
         self.speed: float = 0.0
         self.angle: float = 0.0
         self.terrain: Terrain = get_terrain("road") # car gets terrain type
         # self.sprite = self.build_sprite()
+    
+    def shift_gear(self) -> None: # Switches between drive and reverse, only when the car is (almost) stopped
+        if abs(self.speed) > CAR_SHIFT_MAX_SPEED:
+            return
+        self.gear = "R" if self.gear == "D" else "D"
+    
+    def accelerate(self) -> None: # Pushes the car in the direction of the current gear.
+        if self.gear == "D":
+            self.speed = min(self.speed + CAR_ACCELERATION * self.terrain.traction, CAR_MAX_SPEED)
+        else:
+            self.speed = max(self.speed - CAR_REVERSE_ACCELERATION * self.terrain.traction, -CAR_MAX_REVERSE)
 
-    def accelerate(self) -> None:
-        self.speed += CAR_ACCELERATION * self.terrain.traction
-
-    def brake(self):
-        self.speed = max(self.speed - CAR_BRAKE * self.terrain.traction, -CAR_MAX_REVERSE)  # goes negative = reverse
+    def brake(self) -> None: # Slows the car down toward 0 without ever changing its direction
+        force = CAR_BRAKE * self.terrain.traction
+        if self.speed > 0:
+            self.speed = max(self.speed - force, 0.0)
+        else:
+            self.speed = min(self.speed + force, 0.0)
 
     def turn(self, direction):
         if self.speed == 0:

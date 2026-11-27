@@ -12,6 +12,8 @@ GRID_COLS = 16
 GRID_ROWS = 12
 
 CAR_ACCELERATION = 0.05
+CAR_REVERSE_ACCELERATION = 0.03   # gas in R is weaker than in D
+CAR_SHIFT_MAX_SPEED = 0.1         # gear can only change below this speed
 CAR_WIDTH = 30
 CAR_HEIGHT = 50
 CAR_BRAKE = 0.1
