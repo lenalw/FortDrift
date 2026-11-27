@@ -32,7 +32,7 @@ class Car:
         sign = 1 if self.speed > 0 else -1  # steering flips when reversing
         self.angle += direction * CAR_TURN_SPEED * sign
 
-    def update_position(self, terrain: Terrain) -> None:
+    def update(self, terrain: Terrain) -> None:
         self.terrain = terrain # needs terrain reference
         rad = math.radians(self.angle)
         self.x += self.speed * math.cos(rad)
