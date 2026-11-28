@@ -1,4 +1,5 @@
 from model.road_tile import RoadTile
+from model.block import create_block, Checkpoint 
 from constants import TILE_SIZE, LETTER_TO_TERRAIN, LETTER_TO_BLOCK
 
 
@@ -21,18 +22,47 @@ class Circuit:
                 for col_idx, letter in enumerate(line):
                     tile = RoadTile(col=col_idx, row=row_idx)
                     if letter in LETTER_TO_BLOCK:
-                        tile.block = LETTER_TO_BLOCK[letter]
+                        tile.block = create_block(LETTER_TO_BLOCK[letter])
                     else:
                         tile.terrain = LETTER_TO_TERRAIN[letter]
                     row.append(tile)
                 grid.append(row)
-        return cls(grid=grid)
+                circuit = cls(grid=grid)
+        circuit.group_checkpoints()
+        return circuit
+
+    def group_checkpoints(self) -> None:
+        """Gives the same checkpoint_id to checkpoint tiles that touch each other,
+        so a checkpoint 2 tiles wide counts as ONE checkpoint.
+        Sets self.nb_checkpoints to the number of groups found."""
+        next_id = 0
+        for row in self.grid:
+            for tile in row:
+                # a checkpoint tile without id starts a new group
+                if isinstance(tile.block, Checkpoint) and tile.block.checkpoint_id == -1:
+                    self._spread_checkpoint_id(tile, next_id)
+                    next_id += 1
+        self.nb_checkpoints = next_id
+
+    def _spread_checkpoint_id(self, first_tile: RoadTile, checkpoint_id: int) -> None:
+        """Flood fill: gives checkpoint_id to first_tile and every checkpoint tile connected to it."""
+        to_visit = [first_tile]
+        while to_visit:
+            tile = to_visit.pop()
+            if not isinstance(tile.block, Checkpoint) or tile.block.checkpoint_id != -1:
+                continue  # not a checkpoint, or already in a group
+            tile.block.checkpoint_id = checkpoint_id
+            # the 4 neighbours (up, down, left, right)
+            for dc, dr in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+                neighbour = self.get_tile(tile.col + dc, tile.row + dr)
+                if neighbour is not None:
+                    to_visit.append(neighbour)
 
     def find_block(self, block: str) -> RoadTile | None:
         """Returns the first tile holding the given block or None"""
         for row in self.grid:
             for tile in row:
-                if tile.block == block:
+                if tile.block is not None and tile.block.get_name()== block :
                     return tile
         return None
 

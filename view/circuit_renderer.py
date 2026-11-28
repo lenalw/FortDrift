@@ -31,7 +31,7 @@ class CircuitRenderer:
 
                 self.draw_terrain(screen, tile.terrain, x, y)
                 if tile.block is not None:
-                    self._draw_block(screen, tile.block, x, y)
+                    self._draw_block(screen, tile.block.get_name(), x, y)
 
     def draw_terrain(self, screen, terrain, x, y):
         """Draws one terrain tile with the theme image or the terrain color"""
