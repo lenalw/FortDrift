@@ -1,6 +1,7 @@
 from constants import GameState, CIRCUITS_DIR
 from model.car import Car
 from model.circuit import Circuit
+from model.race import Race
 from model.terrain import get_terrain
 
 class GameModel:
@@ -19,13 +20,17 @@ class GameModel:
         # circuit file names without ".txt", sorted so the menu order never changes
         self.circuit_names: list[str] = sorted(path.stem for path in CIRCUITS_DIR.glob("*.txt"))
         self.circuit_index: int = 0
+        self.player_names : list[str] = ["Player 1", "Player 2"]
+        # created by load_circuit, holds laps, checkpoints and winner
+        self.race: Race | None = None 
 
 
     def load_circuit(self, name: str = "test_track") -> None:
         """Loads circuits/<name>.txt and places the cars on it"""
         self.circuit = Circuit.from_file(CIRCUITS_DIR / f"{name}.txt")
         self.spawn_cars()
-
+        start_tiles = [self.circuit.get_tile_at_pixel(car.x, car.y) for car in self.cars]
+        self.race = Race(self.circuit.nb_checkpoints, start_tiles)
 
     def spawn_cars(self) -> None:
         """Creates one car per player from its chosen class, on the start_<player number> tile
@@ -40,15 +45,29 @@ class GameModel:
                 self.cars.append(car_class(0, 0))
             else:
                 self.cars.append(car_class(start.col, start.row))
-
     def update(self) -> None:
-        """Moves every car according to the terrain under it, only during the race"""
+        """Moves every car according to the terrain under it, then applies the void
+        and the blocks of its new tile. Only during the race"""
         if self.state != GameState.RACING or self.circuit is None:
             return
-        for car in self.cars:
-            tile = self.circuit.get_tile_at_pixel(car.x, car.y)
-            terrain_name = tile.terrain if tile else "void"
-            car.update(get_terrain(terrain_name))
+        for player, car in enumerate(self.cars):
+            car.update(self.get_terrain_at(car.x, car.y))
+
+            # after moving: the car may now be in the void or on a block
+            if self.get_terrain_at(car.x, car.y).respawns_car:
+                self.race.respawn(player, car)
+            else:
+                tile = self.circuit.get_tile_at_pixel(car.x, car.y)
+                self.race.enter_tile(player, car, tile)
+
+        if self.race.is_finished():
+            self.state = GameState.FINISHED
+
+    def get_terrain_at(self, x: float, y: float):
+        """Returns the Terrain under a pixel position. Outside the map counts as void."""
+        tile = self.circuit.get_tile_at_pixel(x, y)
+        terrain_name = tile.terrain if tile else "void"
+        return get_terrain(terrain_name)
 
     def change_circuit(self, direction):
         self.circuit_index = (self.circuit_index + direction) % len(self.circuit_names)
