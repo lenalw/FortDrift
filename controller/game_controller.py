@@ -6,7 +6,7 @@ from constants import (
 )
 from model.game_model import GameModel
 from view.game_view import GameView
-from controller.input_handler import InputHandler
+from controller.input_handler import InputHandler, PLAYER_1_KEYS, PLAYER_2_KEYS
 
 
 class GameController:
@@ -16,7 +16,7 @@ class GameController:
         self.clock = pygame.time.Clock()
         self.model = GameModel()
         self.view = GameView(self.screen)
-        self.input_handler = InputHandler()
+        self.input_handlers = [InputHandler(PLAYER_1_KEYS), InputHandler(PLAYER_2_KEYS)]  # one per player, same order as model.cars
         self.running = True
 
     def run(self) -> None:
@@ -106,10 +106,8 @@ class GameController:
         if self.model.state != GameState.RACING:
             return
 
-        p1_input = self.input_handler.get_inputs()
-        # only player 1 is driven for now, player 2 keys are not mapped yet
-        car = self.model.cars[0]
-        self.apply_input(car, p1_input)
+        for car, handler in zip(self.model.cars, self.input_handlers):
+            self.apply_input(car, handler.get_inputs())
         self.model.update()
 
     def apply_input(self, car, player_input) -> None:

@@ -1,7 +1,7 @@
 import pygame
 
 
-MAPPING = {
+PLAYER_1_KEYS = {
     pygame.K_UP:    "accelerate",
     pygame.K_DOWN:  "reverse",
     pygame.K_RSHIFT: "brake",
@@ -9,12 +9,20 @@ MAPPING = {
     pygame.K_RIGHT: "right",
 }
 
+PLAYER_2_KEYS = {
+    pygame.K_z:      "accelerate",
+    pygame.K_s:      "reverse",
+    pygame.K_LSHIFT: "brake",
+    pygame.K_q:      "left",
+    pygame.K_d:      "right",
+}
+
 
 
 class InputHandler:
 
-    def __init__(self):
-        self.mapping = MAPPING
+    def __init__(self, mapping: dict):
+        self.mapping = mapping
 
     def get_inputs(self) -> dict:
         keys = pygame.key.get_pressed()
