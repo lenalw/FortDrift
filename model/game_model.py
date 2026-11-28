@@ -52,7 +52,7 @@ class GameModel:
 
     def change_circuit(self, direction):
         self.circuit_index = (self.circuit_index + direction) % len(self.circuit_names)
-        self.circuit = self.circuit_names[self.circuit_index]
+
 
     def get_circuit_name(self):
         return self.circuit_names[self.circuit_index]
