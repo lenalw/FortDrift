@@ -7,7 +7,11 @@ class Terrain(ABC):
       Low value = easier drift
     - drift_friction: Low value = the car slides for a long time.
     - ground_friction: fraction of speed kept each frame (lower = the ground slows the car more).
+    - respawns_car: True if a car on this terrain must go back to its last checkpoint.
     """
+
+    # most terrains just change the physics, only Void sends the car back
+    respawns_car = False
 
     def __init__(self, traction: float, drift_threshold: float,
                  drift_friction: float, ground_friction: float):
@@ -63,7 +67,20 @@ class Ice(Terrain): # Ice: low traction, almost always drifting, almost no frict
         return "ice"
 
 
-TERRAINS = {"road": Road(), "grass": Grass(), "dirt": Dirt(), "ice": Ice()}
+class Void(Terrain): # Void: the car falls, it goes back to its last checkpoint with no speed
+
+    respawns_car = True
+
+    def __init__(self):
+        # the physics values are never really used: the car is teleported right away
+        super().__init__(traction=0.0, drift_threshold=0.0,
+                         drift_friction=0.0, ground_friction=0.0)
+
+    def get_name(self) -> str:
+        return "void"
+
+
+TERRAINS = {"road": Road(), "grass": Grass(), "dirt": Dirt(), "ice": Ice(), "void": Void()}
 
 def get_terrain(name: str) -> Terrain:
     """Returns the Terrain object for a tile's terrain name (road if it has no physics yet)."""
