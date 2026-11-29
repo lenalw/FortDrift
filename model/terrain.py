@@ -8,10 +8,13 @@ class Terrain(ABC):
     - drift_friction: Low value = the car slides for a long time.
     - ground_friction: fraction of speed kept each frame (lower = the ground slows the car more).
     - respawns_car: True if a car on this terrain must go back to its last checkpoint.
+    - is_solid: True if cars can't drive into this terrain and bounce off it instead.
     """
 
     # most terrains just change the physics, only Void sends the car back
     respawns_car = False
+    # most terrains can be driven on, only walls (and trees) block the car
+    is_solid = False
 
     def __init__(self, traction: float, drift_threshold: float,
                  drift_friction: float, ground_friction: float):
@@ -79,8 +82,25 @@ class Void(Terrain): # Void: the car falls, it goes back to its last checkpoint 
     def get_name(self) -> str:
         return "void"
 
+class Wall(Terrain): # Wall: solid, the car can't drive into it and bounces off.
 
-TERRAINS = {"road": Road(), "grass": Grass(), "dirt": Dirt(), "ice": Ice(), "void": Void()}
+    is_solid = True
+
+    def __init__(self):
+        # the physics values are never used: the car never stands on a wall
+        super().__init__(traction=0.0, drift_threshold=0.0,
+                         drift_friction=0.0, ground_friction=0.0)
+
+    def get_name(self) -> str:
+        return "wall"
+
+
+class Tree(Wall): # Tree: behaves exactly like a wall, only its name (and so its look) changes
+
+    def get_name(self) -> str:
+        return "tree"
+    
+TERRAINS = {"road": Road(), "grass": Grass(), "dirt": Dirt(), "ice": Ice(), "void": Void(), "wall": Wall(), "tree": Tree()}
 
 def get_terrain(name: str) -> Terrain:
     """Returns the Terrain object for a tile's terrain name (road if it has no physics yet)."""

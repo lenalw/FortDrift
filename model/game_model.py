@@ -72,7 +72,7 @@ class GameModel:
         if self.state != GameState.RACING or self.circuit is None:
             return
         for player, car in enumerate(self.cars):
-            car.update(self.get_terrain_at(car.x, car.y))
+            car.update(self.get_terrain_at)
 
             # after moving: the car may now be in the void or on a block
             if self.get_terrain_at(car.x, car.y).respawns_car:

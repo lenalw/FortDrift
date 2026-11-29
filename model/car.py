@@ -2,7 +2,7 @@ import pygame
 import math
 from constants import (
     CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE, CAR_BRAKE, CAR_MAX_REVERSE,CAR_TURN_SPEED,
-    CAR_MAX_SPEED, CAR_REVERSE_ACCELERATION
+    CAR_MAX_SPEED, CAR_REVERSE_ACCELERATION,CAR_COLLISION_RADIUS, WALL_BOUNCE
 )
 
 from model.terrain import Terrain, get_terrain # need to import for car physics in controller 
@@ -72,14 +72,27 @@ class Car:
         sign = 1 if forward > 0 else -1     # steering flips when reversing
         self.angle += direction * CAR_TURN_SPEED * sign
 
-    def update(self, terrain: Terrain) -> None:
-        # applies ground friction and tire grip, then moves the car by its velocity.
-        self.terrain = terrain # remembered so accelerate/brake use its traction
-        forward = self.get_forward_speed() * terrain.ground_friction
+    def update(self, terrain_at) -> None:# applies ground friction and tire grip, then moves the car terrain_at(x, y) returns the Terrain at any pixel position of the circuit
+        self.terrain = terrain_at(self.x, self.y)  # remembered so accelerate/brake use its traction
+        forward = self.get_forward_speed() * self.terrain.ground_friction
         sideways = 0.0   # tires grip completely for now: the car can't slide sideways
         self.set_velocity(forward, sideways)
-        self.x += self.vx
-        self.y += self.vy   # no minus here: vy is already in screen coordinates
+        self.move(terrain_at)
+
+    def move(self, terrain_at) -> None: # moves the car by its velocity, one axis at a time, bouncing off solid terrain.
+        # horizontal: look at the edge of the car on the side it is moving to
+        edge_x = self.x + self.vx + math.copysign(CAR_COLLISION_RADIUS, self.vx)
+        if terrain_at(edge_x, self.y).is_solid:
+            self.vx = -self.vx * WALL_BOUNCE
+        else:
+            self.x += self.vx
+
+        # vertical: same check, done separately so the car slides along walls
+        edge_y = self.y + self.vy + math.copysign(CAR_COLLISION_RADIUS, self.vy)
+        if terrain_at(self.x, edge_y).is_solid:
+            self.vy = -self.vy * WALL_BOUNCE
+        else:
+            self.y += self.vy
 
   
 ## ~~ Lena : for now I'm commenting these but i'll delete them cuz the visuals are taken care of in /view/car_view c:

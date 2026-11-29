@@ -20,6 +20,8 @@ CAR_MAX_SPEED = 6.0
 CAR_MAX_REVERSE = 2.0
 CAR_TURN_SPEED = 3.0   # degrees per frame
 CAR_FRICTION = 0.99
+CAR_COLLISION_RADIUS = 15   # pixels from the car's center to its edge, for collisions
+WALL_BOUNCE = 0.4           # fraction of speed kept (reversed) when the car hits a wall
 
 class GameState:
     MENU = "menu"
