@@ -1,4 +1,4 @@
-from constants import GameState, CIRCUITS_DIR
+from constants import GameState, CIRCUITS_DIR, ASSETS_DIR
 from model.car import Car
 from model.circuit import Circuit
 from model.race import Race
@@ -20,6 +20,8 @@ class GameModel:
         # circuit file names without ".txt", sorted so the menu order never changes
         self.circuit_names: list[str] = sorted(path.stem for path in CIRCUITS_DIR.glob("*.txt"))
         self.circuit_index: int = 0
+
+        self.car_catalogue = self.load_car_catalogue()
         self.player_names : list[str] = ["Player 1", "Player 2"]
         # created by load_circuit, holds laps, checkpoints and winner
         self.race: Race | None = None 
@@ -32,6 +34,22 @@ class GameModel:
         start_tiles = [self.circuit.get_tile_at_pixel(car.x, car.y) for car in self.cars]
         self.race = Race(self.circuit.nb_checkpoints, start_tiles)
 
+
+    def load_car_catalogue(self) -> dict[str, list[str]]:
+        """Reads the car types and their colors from assets/cars/<type>/<color>.png
+        Returns a dict type -> sorted colors, ex: {"muscle": ["black", "red"], ...}"""
+        res = {}
+
+        for elem in sorted((ASSETS_DIR / "cars").iterdir()):
+            # skip files lying directly in assets/cars (ex: red_car.png)
+            if not elem.is_dir():
+                continue
+            colors = sorted(car.stem for car in elem.glob("*.png"))
+            res[elem.name] = colors
+
+        return res
+
+    
     def spawn_cars(self) -> None:
         """Creates one car per player from its chosen class, on the start_<player number> tile
         (or on the top-left tile if the circuit has no start)"""
@@ -45,6 +63,9 @@ class GameModel:
                 self.cars.append(car_class(0, 0))
             else:
                 self.cars.append(car_class(start.col, start.row))
+
+
+
     def update(self) -> None:
         """Moves every car according to the terrain under it, then applies the void
         and the blocks of its new tile. Only during the race"""
@@ -62,6 +83,7 @@ class GameModel:
 
         if self.race.is_finished():
             self.state = GameState.FINISHED
+
 
     def get_terrain_at(self, x: float, y: float):
         """Returns the Terrain under a pixel position. Outside the map counts as void."""
