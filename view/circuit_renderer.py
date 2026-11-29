@@ -2,12 +2,15 @@ import pygame
 from constants import (
     TILE_SIZE, TERRAIN_TYPES, LETTER_TO_BLOCK, BLOCK_COLORS, FINISH_SQUARES
 )
+from model.circuit import Circuit
+from view.asset_manager import AssetManager
+from view.theme import Theme
 
 
 class CircuitRenderer:
     """Draws the tiles of a circuit using the images of a theme"""
 
-    def __init__(self, assets, theme=None):
+    def __init__(self, assets: AssetManager, theme: Theme | None = None) -> None:
         """assets: the AssetManager, theme: the Theme giving the tile images or None to only use colors"""
         self.theme = theme
 
@@ -22,7 +25,7 @@ class CircuitRenderer:
         self.checkpoint_overlay = pygame.Surface((TILE_SIZE, TILE_SIZE), pygame.SRCALPHA)
         self.checkpoint_overlay.fill(BLOCK_COLORS["checkpoint"])
 
-    def draw(self, screen, circuit):
+    def draw(self, screen: pygame.Surface, circuit: Circuit) -> None:
         """Draws every tile of the circuit, with its theme image or its terrain color, and its block if there is one"""
         for row_idx, row in enumerate(circuit.grid):
             for col_idx, tile in enumerate(row):
@@ -33,7 +36,7 @@ class CircuitRenderer:
                 if tile.block is not None:
                     self._draw_block(screen, tile.block.get_name(), x, y)
 
-    def draw_terrain(self, screen, terrain, x, y):
+    def draw_terrain(self, screen: pygame.Surface, terrain: str, x: int, y: int) -> None:
         """Draws one terrain tile with the theme image or the terrain color"""
         image = None
         if self.theme is not None:
@@ -46,7 +49,7 @@ class CircuitRenderer:
             color = TERRAIN_TYPES.get(terrain, (255, 0, 255))
             pygame.draw.rect(screen, color, (x, y, TILE_SIZE, TILE_SIZE))
 
-    def _draw_block(self, screen, block, x, y):
+    def _draw_block(self, screen: pygame.Surface, block: str, x: int, y: int) -> None:
         """Draws one block with its image, or a simple shape if there is no image yet"""
         image = self.block_images.get(block)
         if image is not None:
@@ -64,7 +67,7 @@ class CircuitRenderer:
             #last param = border width so only the outline is drawn
             pygame.draw.rect(screen, BLOCK_COLORS["start"], (x, y, TILE_SIZE, TILE_SIZE), 3)
 
-    def _draw_checkerboard(self, screen, x, y):
+    def _draw_checkerboard(self, screen: pygame.Surface, x: int, y: int) -> None:
         """Draws the finish line as a black and white checkerboard"""
         size = TILE_SIZE // FINISH_SQUARES
         for i in range(FINISH_SQUARES):

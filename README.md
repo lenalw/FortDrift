@@ -58,3 +58,7 @@ python -m unittest discover -s tests -v
 # Note on IA usage
 
 circuits/test_track.txt was generated with AI, only to avoid typing the grid letter by letter
+
+`load_car_catalogue` (model/game_model.py): AI added the return type, fixed the `iterdir()` call and improved the docstring
+
+view/ (Lena): AI added the type hints of the functions, because it is repetitive and takes time.

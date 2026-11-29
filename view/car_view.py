@@ -1,8 +1,10 @@
 import pygame
 from constants import CAR_HEIGHT, CAR_WIDTH
+from model.car import Car
+from view.asset_manager import AssetManager
 
 class CarSprite:
-    def __init__(self, assets, car):
+    def __init__(self, assets: AssetManager, car: Car) -> None:
         # car images point up, but angle 0 means facing right in the model
         img = assets.get("cars/" + car.design)
         if img is None : 
@@ -14,7 +16,7 @@ class CarSprite:
         self.car = car
 
 
-    def draw(self, screen):
+    def draw(self, screen: pygame.Surface) -> None:
         angle = self.car.angle
         x = self.car.x
         y = self.car.y

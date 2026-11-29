@@ -5,16 +5,18 @@ from constants import (
     COLOR_HINT, GameState, FONT_PATH, FONT_SIZE, HINT_FONT_SIZE, TERRAIN_TYPES,
     PREVIEW_WIDTH, PREVIEW_HEIGHT
 )
+from model.car import Car
 from model.game_model import GameModel
 from view.asset_manager import AssetManager
 from view.circuit_renderer import CircuitRenderer
 from view.car_view import CarSprite
 from view.forest_theme import ForestTheme
 from view.city_theme import CityTheme
+from view.theme import Theme
 
 class GameView:
 
-    def __init__(self, screen: pygame.Surface):
+    def __init__(self, screen: pygame.Surface) -> None:
         self.screen = screen
         self.font = pygame.font.Font(FONT_PATH, FONT_SIZE)
         self.hint_font = pygame.font.Font(FONT_PATH, HINT_FONT_SIZE)
@@ -29,7 +31,7 @@ class GameView:
         # circuit name -> preview image already scaled, so we scale each image only once
         self.previews = dict()
 
-    def set_theme(self, theme) -> None:
+    def set_theme(self, theme: Theme | None) -> None:
         """Sets the Theme chosen by the user (None uses the terrain colors)"""
         self.circuit_renderer.theme = theme
 
@@ -79,18 +81,18 @@ class GameView:
             car.draw(self.screen)
 
 
-    def change_theme(self, direction):
+    def change_theme(self, direction: int) -> None:
         self.theme_index = (self.theme_index + direction) % len(self.themes)
         self.set_theme(self.themes[self.theme_index])
 
-    def set_cars(self, cars):
+    def set_cars(self, cars: list[Car]) -> None:
         """ Sets the cars at the start of each new race based on the players choice"""
         self.cars = []
         for car in cars : 
             self.cars.append(CarSprite(self.assets, car))
 
     
-    def _draw_theme_choice(self, model):
+    def _draw_theme_choice(self, model: GameModel) -> None:
         cx = WINDOW_WIDTH // 2
         
         self._draw_title("Theme choice")
@@ -115,7 +117,7 @@ class GameView:
         self._draw_hint("Left/Right : change   ·   Enter : confirm   ·   Esc : back")
 
   
-    def _draw_circuit_choice(self, model):
+    def _draw_circuit_choice(self, model: GameModel) -> None:
         cx = WINDOW_WIDTH // 2
 
         self._draw_title("Circuit choice")
@@ -143,7 +145,7 @@ class GameView:
 
         
 
-    def _draw_car_choice(self, model):
+    def _draw_car_choice(self, model: GameModel) -> None:
         cx = WINDOW_WIDTH // 2
                 
         self._draw_title("Car choice")
@@ -161,7 +163,7 @@ class GameView:
         self._draw_hint("Player 1 first, then Player 2   ·   Left/Right : change   ·   Enter : confirm")
 
     
-    def _draw_finished(self, model):
+    def _draw_finished(self, model: GameModel) -> None:
         cx = WINDOW_WIDTH // 2
         
         self._draw_title("Party finished")
@@ -171,7 +173,7 @@ class GameView:
          
 
     #helper functions
-    def _get_preview(self, circuit_name):
+    def _get_preview(self, circuit_name: str) -> pygame.Surface | None:
         """Returns the preview image of the circuit scaled to the preview size, or None if there is no
         assets/previews/<circuit_name>.png. The scaled image is kept in self.previews for the next frames"""
         if circuit_name not in self.previews:
@@ -182,14 +184,14 @@ class GameView:
             self.previews[circuit_name] = image
         return self.previews[circuit_name]
 
-    def _draw_title(self, text):
+    def _draw_title(self, text: str) -> None:
         cx = WINDOW_WIDTH // 2
                          
         title_surf = self.font.render(
             text, False, COLOR_ACCENT)
         self.screen.blit(title_surf, title_surf.get_rect(center=(cx, 160)))
 
-    def _draw_hint(self, text):
+    def _draw_hint(self, text: str) -> None:
         cx = WINDOW_WIDTH // 2
         cy = WINDOW_HEIGHT - 100
         hint_surf = self.hint_font.render(text, False, COLOR_HINT)
