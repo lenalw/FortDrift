@@ -32,6 +32,7 @@ class GameState:
     CIRCUIT = "circuit"
     CAR = "car"
     FINISHED = "finished"
+    PAUSED = "paused" #race stopped by Esc, waiting for the "quit the race?" answer
 
 
 # --- Couleurs UI ---
@@ -49,6 +50,8 @@ MAX_NAME_LENGTH = 10 #for the name to fit on the car menu and the HUD
 # size of the circuit preview in the circuit menu (4:3 like the window)
 PREVIEW_WIDTH = 360
 PREVIEW_HEIGHT = 270
+# height of the car image in the car menu
+CAR_PREVIEW_HEIGHT = 160
 
 
 # --- Colors terrain ---
