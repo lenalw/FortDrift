@@ -2,7 +2,7 @@ import pygame
 import math
 from constants import (
     CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE, CAR_BRAKE, CAR_MAX_REVERSE,CAR_TURN_SPEED,
-    CAR_MAX_SPEED, CAR_REVERSE_ACCELERATION,CAR_COLLISION_RADIUS, WALL_BOUNCE
+    CAR_MAX_SPEED, CAR_REVERSE_ACCELERATION,CAR_COLLISION_RADIUS, WALL_BOUNCE, CAR_AIR_DRAG
 )
 
 from model.terrain import Terrain, get_terrain # need to import for car physics in controller 
@@ -20,6 +20,7 @@ class Car:
         self.vy: float = 0.0
         self.angle: float = 0.0   # heading in degrees: where the car is pointing
         self.terrain: Terrain = get_terrain("road") # car gets terrain type
+        self.is_drifting: bool = False   # True while the tires slide sideways
         # self.sprite = self.build_sprite()
 
     def get_forward_vector(self) -> tuple[float, float]: # the unit vector pointing along the car's heading, in screen coordinates
@@ -72,11 +73,27 @@ class Car:
         sign = 1 if forward > 0 else -1     # steering flips when reversing
         self.angle += direction * CAR_TURN_SPEED * sign
 
-    def update(self, terrain_at) -> None:# applies ground friction and tire grip, then moves the car terrain_at(x, y) returns the Terrain at any pixel position of the circuit
+    def update(self, terrain_at) -> None:
+        """Applies ground friction, tire grip or drift, and air drag, then moves the car.
+        terrain_at(x, y) returns the Terrain at any pixel position of the circuit."""
         self.terrain = terrain_at(self.x, self.y)  # remembered so accelerate/brake use its traction
         forward = self.get_forward_speed() * self.terrain.ground_friction
-        sideways = 0.0   # tires grip completely for now: the car can't slide sideways
+        sideways = self.get_sideways_speed() # now has sideways speed 
+
+        # grip or drift: the tires can only cancel a small sideways speed
+        if abs(sideways) < self.terrain.drift_threshold:
+            sideways = 0.0
+            self.is_drifting = False
+        else:
+            sideways *= 1 - self.terrain.drift_friction   # the car slides, slowed by the ground
+            self.is_drifting = True
         self.set_velocity(forward, sideways)
+
+        # air drag: proportional to speed squared, on the whole velocity
+        total_speed = math.hypot(self.vx, self.vy)
+        self.vx *= 1 - CAR_AIR_DRAG * total_speed
+        self.vy *= 1 - CAR_AIR_DRAG * total_speed
+
         self.move(terrain_at)
 
     def move(self, terrain_at) -> None: # moves the car by its velocity, one axis at a time, bouncing off solid terrain.

@@ -22,6 +22,7 @@ CAR_TURN_SPEED = 3.0   # degrees per frame
 CAR_FRICTION = 0.99
 CAR_COLLISION_RADIUS = 15   # pixels from the car's center to its edge, for collisions
 WALL_BOUNCE = 0.4           # fraction of speed kept (reversed) when the car hits a wall
+CAR_AIR_DRAG = 0.0005   # air friction: the faster the car goes, the more speed the air takes away
 
 class GameState:
     MENU = "menu"
