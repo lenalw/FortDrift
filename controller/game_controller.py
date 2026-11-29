@@ -88,11 +88,10 @@ class GameController:
             self.model.state = GameState.CAR
 
     def handle_car_key(self, key: int) -> None:
-        #~~ Lena : fonction  change_car ou un truc du genre à ajouter dans model   
         if key == pygame.K_LEFT:
-            self.model.change_car(-1)
+            self.model.change_car_type(-1)
         elif key == pygame.K_RIGHT:
-            self.model.change_car(1)
+            self.model.change_car_type(1)
 
         elif key == pygame.K_ESCAPE:
             self.model.state = GameState.CIRCUIT
@@ -129,3 +128,7 @@ class GameController:
         self.running = False
         pygame.quit()
         sys.exit()
+
+
+    def move_car_focus(self, direction : int) -> None:
+        pass

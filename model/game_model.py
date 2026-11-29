@@ -3,6 +3,7 @@ from model.car import Car
 from model.circuit import Circuit
 from model.race import Race
 from model.terrain import get_terrain
+from model.player import Player
 
 class GameModel:
     """Holds the state of the game: current screen, chosen circuit and the cars of the players"""
@@ -22,7 +23,7 @@ class GameModel:
         self.circuit_index: int = 0
 
         self.car_catalogue = self.load_car_catalogue()
-        self.player_names : list[str] = ["Player 1", "Player 2"]
+        self.players: list[Player] = [Player("Player 1"), Player("Player 2")]
         # created by load_circuit, holds laps, checkpoints and winner
         self.race: Race | None = None 
 
@@ -51,19 +52,29 @@ class GameModel:
 
     
     def spawn_cars(self) -> None:
-        """Creates one car per player from its chosen class, on the start_<player number> tile
+        """Creates one car per player from its chosen class and design, on the start_<player number> tile
         (or on the top-left tile if the circuit has no start)"""
         self.cars = [] #reset
 
         for i, car_class in enumerate(self.car_classes):
             #player k starts on start_k; k =1,2
             start = self.circuit.find_block(f"start_{i + 1}")
+            #car image chosen by this player in the car menu
+            design = self.players[i].get_design(self.car_catalogue)
 
             if start is None:
-                self.cars.append(car_class(0, 0))
+                self.cars.append(car_class(0, 0, design))
             else:
-                self.cars.append(car_class(start.col, start.row))
+                self.cars.append(car_class(start.col, start.row, design))
 
+
+    def change_car_type(self, player_index: int, direction: int) -> None:
+        """Changes the car type chosen by a player: +1 for the next one, -1 for the previous one"""
+        self.players[player_index].change_type(direction, self.car_catalogue)
+
+    def change_car_color(self, player_index: int, direction: int) -> None:
+        """Changes the car color chosen by a player: +1 for the next one, -1 for the previous one"""
+        self.players[player_index].change_color(direction, self.car_catalogue)
 
 
     def update(self) -> None:

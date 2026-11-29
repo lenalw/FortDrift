@@ -43,6 +43,7 @@ COLOR_HINT = (170, 150, 200) # softer than the text so the hints don't draw atte
 
 FONT_SIZE = 30
 HINT_FONT_SIZE = 24
+MAX_NAME_LENGTH = 10 #for the name to fit on the car menu and the HUD
 
 # size of the circuit preview in the circuit menu (4:3 like the window)
 PREVIEW_WIDTH = 360
