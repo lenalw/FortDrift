@@ -13,7 +13,8 @@ from view.car_view import CarSprite
 from view.forest_theme import ForestTheme
 from view.city_theme import CityTheme
 from view.theme import Theme
-from view.hud import Hud   
+from view.hud import Hud
+from view.skid_marks import SkidMarks   # ~~ Sabby : skid marks, fading tire marks while drifting (test feature, see view/skid_marks.py)
 
 class GameView:
 
@@ -32,6 +33,7 @@ class GameView:
         # circuit name -> preview image already scaled, so we scale each image only once
         self.previews = dict()
         self.hud = Hud() # stats pop-up menu
+        self.skid_marks = SkidMarks()   # skid marks: fading tire marks while drifting
 
     def set_theme(self, theme: Theme | None) -> None:
         """Sets the Theme chosen by the user (None uses the terrain colors)"""
@@ -78,7 +80,9 @@ class GameView:
             return
         
         self.circuit_renderer.draw(self.screen, model.circuit)
-        
+        self.skid_marks.update(model.cars)   # skid marks: drawn before the cars so they appear under them
+        self.skid_marks.draw(self.screen)    # skid marks
+
         for car in self.cars:
             car.draw(self.screen)
         
@@ -91,8 +95,9 @@ class GameView:
 
     def set_cars(self, cars: list[Car]) -> None:
         """ Sets the cars at the start of each new race based on the players choice"""
+        self.skid_marks.clear()   # skid marks: new race starts with no marks
         self.cars = []
-        for car in cars : 
+        for car in cars :
             self.cars.append(CarSprite(self.assets, car))
 
     
