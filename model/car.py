@@ -3,7 +3,7 @@ import math
 from constants import (
     CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE, CAR_BRAKE, CAR_MAX_REVERSE,CAR_TURN_SPEED,
     CAR_MAX_SPEED, CAR_REVERSE_ACCELERATION,CAR_COLLISION_RADIUS, WALL_BOUNCE, CAR_AIR_DRAG, HANDBRAKE_GRIP,
-    CARS_BOUNCE
+    CARS_BOUNCE, MIN_TURN_SPEED, FULL_TURN_SPEED
 )
 
 from model.terrain import Terrain, get_terrain # need to import for car physics in controller 
@@ -79,12 +79,14 @@ class Car:
             forward = min(forward + force, 0.0)
         self.set_velocity(forward, self.get_sideways_speed())
 
-    def turn(self, direction):
+    def turn(self, direction: int) -> None: # new: should prevent turning of stopped car
+        """Steers the car. Weaker at low speed, impossible when the car is almost stopped."""
         forward = self.get_forward_speed()
-        if forward == 0:
-            return                          # can't turn while stopped
-        sign = 1 if forward > 0 else -1     # steering flips when reversing
-        self.angle += direction * self.turn_speed * sign
+        if abs(forward) < MIN_TURN_SPEED:
+            return                                            # (almost) stopped: no turning
+        sign = 1 if forward > 0 else -1                       # steering flips when reversing
+        strength = min(abs(forward) / FULL_TURN_SPEED, 1.0)   # 0 -> 1 as the car speeds up
+        self.angle += direction * self.turn_speed * strength * sign
 
     def update(self, terrain_at) -> None:
         """Applies ground friction, tire grip or drift, and air drag, then moves the car.

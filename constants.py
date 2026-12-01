@@ -25,6 +25,8 @@ WALL_BOUNCE = 0.4           # fraction of speed kept (reversed) when the car hit
 CAR_AIR_DRAG = 0.0005   # air friction: the faster the car goes, the more speed the air takes away
 CARS_BOUNCE = 0.8            # bounciness of a car-to-car hit (0 = the cars stick together, 1 = perfect bounce)
 HANDBRAKE_GRIP = 0.5   # fraction of the grip limit kept while braking
+MIN_TURN_SPEED = 0.05    # below this speed the car can't turn (it is basically stopped)
+FULL_TURN_SPEED = 1.0    # from this speed the steering works at full strength
 
 class GameState:
     MENU = "menu"
