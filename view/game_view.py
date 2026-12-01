@@ -86,7 +86,7 @@ class GameView:
         for car in self.cars:
             car.draw(self.screen)
         
-        self.hud.draw(self.screen, model.cars, [player.name for player in model.players]) # stats menu drawn after cars
+        self.hud.draw(self.screen, model.cars, [player.name for player in model.players], model.race) # stats menu drawn after cars
 
 
     def change_theme(self, direction: int) -> None:
