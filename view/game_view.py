@@ -3,7 +3,7 @@ from constants import (
     WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE,
     COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER,
     COLOR_HINT, GameState, FONT_PATH, FONT_SIZE, HINT_FONT_SIZE, TERRAIN_TYPES,
-    PREVIEW_WIDTH, PREVIEW_HEIGHT
+    PREVIEW_WIDTH, PREVIEW_HEIGHT, CAR_PREVIEW_HEIGHT
 )
 from model.car import Car
 from model.game_model import GameModel
@@ -17,8 +17,10 @@ from view.hud import Hud
 from view.skid_marks import SkidMarks   # ~~ Sabby : skid marks, fading tire marks while drifting (test feature, see view/skid_marks.py)
 
 class GameView:
+    """Draws the current screen of the game (menus or race) by reading the model"""
 
     def __init__(self, screen: pygame.Surface) -> None:
+        """Creates the fonts, loads every image once and prepares the themes and the menu states"""
         self.screen = screen
         self.font = pygame.font.Font(FONT_PATH, FONT_SIZE)
         self.hint_font = pygame.font.Font(FONT_PATH, HINT_FONT_SIZE)
@@ -28,10 +30,23 @@ class GameView:
         self.themes = [None, ForestTheme(self.assets), CityTheme(self.assets)]
         self.theme_index = 0 #None default, will be chosen by the user
 
+        #rows of the car menu, from top to bottom: (player index, what the row changes)
+        self.car_rows = [(0, "name"), (0, "type"), (0, "color"), (1, "name"), (1, "type"), (1, "color")]
+        # index in car_rows of the current step, moved with Enter (next) and Esc (back)
+        self.car_focus = 0
+
+        # selected button of the "quit the race?" window, No by default so a quick Enter does not quit
+        self.quit_yes = False
+        #see-through darker layer drawn over the frozen race behind the quit window
+        self.dark_overlay = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SRCALPHA)
+        self.dark_overlay.fill((0, 0, 0, 160))
+
         self.cars = []
 
         # circuit name -> preview image already scaled, so we scale each image only once
         self.previews = dict()
+        # car design -> car image already scaled for the car menu, same idea as self.previews // cache - faster retrieval ~~ same principal as self.previews
+        self.car_images = dict()
         self.hud = Hud() # stats pop-up menu
         self.skid_marks = SkidMarks()   # skid marks: fading tire marks while drifting
 
@@ -40,6 +55,7 @@ class GameView:
         self.circuit_renderer.theme = theme
 
     def draw(self, model: GameModel) -> None:
+        """Draws the screen that matches model.state, then shows it"""
         self.screen.fill(COLOR_BG)
         if model.state == GameState.MENU:
             self._draw_menu(model)
@@ -55,9 +71,15 @@ class GameView:
 
         elif model.state == GameState.RACING:
             self._draw_racing(model)
+
+        elif model.state == GameState.PAUSED:
+            # the frozen race stays visible behind the window
+            self._draw_racing(model)
+            self._draw_quit_confirm()
         pygame.display.flip()
 
     def _draw_menu(self, model: GameModel) -> None:
+        """Draws the main menu: the game title and the Play / Quit buttons"""
         cx = WINDOW_WIDTH // 2
 
         self._draw_title("Jeu de course 2D")
@@ -76,6 +98,7 @@ class GameView:
 
 
     def _draw_racing(self, model: GameModel) -> None:
+        """Draws the race: the circuit, then the cars on top of it"""
         if model.circuit is None:
             return
         
@@ -90,8 +113,34 @@ class GameView:
 
 
     def change_theme(self, direction: int) -> None:
+        """Selects the next (+1) or previous (-1) theme, looping at the ends"""
         self.theme_index = (self.theme_index + direction) % len(self.themes)
         self.set_theme(self.themes[self.theme_index])
+
+    def move_car_focus(self, direction: int) -> bool:
+        """Goes to the next (+1) or previous (-1) step of the car menu.
+        Returns False if there is no step in that direction (the focus does not move)"""
+        new_focus = self.car_focus + direction
+        if new_focus < 0 or new_focus >= len(self.car_rows):
+            return False
+        self.car_focus = new_focus
+        return True
+
+    def toggle_quit_choice(self) -> None:
+        """Switches the selected button of the quit window between Yes and No (if player Esc during the game)"""
+        self.quit_yes = not self.quit_yes
+
+    def reset_quit_choice(self) -> None:
+        """Selects No again before the quit window is shown"""
+        self.quit_yes = False
+
+    def reset_car_focus(self) -> None:
+        """Starts the car menu again from its first step"""
+        self.car_focus = 0
+
+    def get_focused_row(self) -> tuple[int, str]:
+        """Returns the highlighted row of the car menu: (player_i, step)"""
+        return self.car_rows[self.car_focus]
 
     def set_cars(self, cars: list[Car]) -> None:
         """ Sets the cars at the start of each new race based on the players choice"""
@@ -102,6 +151,7 @@ class GameView:
 
     
     def _draw_theme_choice(self, model: GameModel) -> None:
+        """Draws the theme menu: one tile of each terrain with the selected theme, and its name"""
         cx = WINDOW_WIDTH // 2
         
         self._draw_title("Theme choice")
@@ -113,12 +163,15 @@ class GameView:
         else : 
             name = current_theme.name
 
-        # the theme's tiles
+        # the theme's tiles, in one centered row
         y = 350
-        x = cx - (len(TERRAIN_TYPES) * (TILE_SIZE)) // 2 # to center : middle - full larger of the blocks put one next to another
-        i = 0
-        for i, terrain in enumerate(TERRAIN_TYPES) : 
-            self.circuit_renderer.draw_terrain(self.screen, terrain, x + i * (TILE_SIZE + 10), y)
+        gap = 10  # pixels between two tiles
+        nb_tiles = len(TERRAIN_TYPES)
+        # n tiles have only n - 1 gaps between them
+        row_width = nb_tiles * TILE_SIZE + (nb_tiles - 1) * gap
+        x = cx - row_width // 2  # to center: middle of the window - half of the row
+        for i, terrain in enumerate(TERRAIN_TYPES):
+            self.circuit_renderer.draw_terrain(self.screen, terrain, x + i * (TILE_SIZE + gap), y)
 
         theme_name = self.font.render(f"<   Theme : {name}   >", False, COLOR_ACCENT)
         self.screen.blit(theme_name, theme_name.get_rect(center=(cx, 500)))
@@ -127,6 +180,7 @@ class GameView:
 
   
     def _draw_circuit_choice(self, model: GameModel) -> None:
+        """Draws the circuit menu: a preview of the selected circuit and its name"""
         cx = WINDOW_WIDTH // 2
 
         self._draw_title("Circuit choice")
@@ -155,24 +209,112 @@ class GameView:
         
 
     def _draw_car_choice(self, model: GameModel) -> None:
-        cx = WINDOW_WIDTH // 2
-                
+        """Draws the car menu: Player 1 on the left, Player 2 on the right.
+        Each player has a name box and a car panel, filled step by step"""
         self._draw_title("Car choice")
 
-        #if model.car.type is None :
-        #    title_surf = self.font.render(
-        #            "Choose your car's type", False, COLOR_ACCENT)
-        #    self.screen.blit(title_surf, title_surf.get_rect(center=(cx, 200)))
-        #else : 
-        #    title_surf = self.font.render(
-        #            "Choose your car's color", False, COLOR_ACCENT)
-        #    self.screen.blit(title_surf, title_surf.get_rect(center=(cx, 200)))
+        # center x of each player: a quarter and three quarters of the window
+        player_centers = [WINDOW_WIDTH // 4, WINDOW_WIDTH * 3 // 4]
+        for player_index, cx in enumerate(player_centers):
+            self._draw_player_choice(model, player_index, cx)
 
-        
-        self._draw_hint("Player 1 first, then Player 2   ·   Left/Right : change   ·   Enter : confirm")
+        #update the hint depending on the step
+        _, row = self.get_focused_row()
+        if row == "name":
+            self._draw_hint("Type your name   ·   Backspace : erase   ·   Enter : confirm   ·   Esc : back")
+        else:
+            self._draw_hint("Left/Right : change   ·   Enter : confirm   ·   Esc : back")
 
-    
+    def _draw_player_choice(self, model: GameModel, player_index: int, cx: int) -> None:
+        """Draws the name box and the car panel of one player"""
+        player = model.players[player_index]
+        design = player.get_design(model.car_catalogue)
+        car_type, color = design.split("/") #recuperate sepratly design & color
+
+        #index in self.car_rows of each step of this player (steps of player 0/1 - compréhension de dict)
+        # ex. for p 1 : {"name": 3, "type": 4, "color": 5}
+        steps = {kind: index for index, (row_player, kind) in enumerate(self.car_rows) if row_player == player_index}
+
+        # name box, apart from the car panel
+        name_box = pygame.Rect(0, 0, 400, 60)
+        name_box.center = (cx, 240)
+        self._draw_box(name_box, self.car_focus == steps["name"])
+
+        if player.name == "":
+            # nothing typed yet: the default name is shown in a softer color
+            name_text, name_color = player.default_name, COLOR_HINT
+        else:
+            name_text, name_color = player.name, self._step_color(steps["name"])
+
+        if self.car_focus == steps["name"]:
+            name_text = player.name + "_"  #cursor while typing
+            name_color = COLOR_ACCENT
+        name_surf = self.font.render(name_text, False, name_color)
+        self.screen.blit(name_surf, name_surf.get_rect(center=name_box.center))
+
+        #car panel: image, then the type line and the color line
+        panel = pygame.Rect(0, 0, 400, 320)
+        panel.center = (cx, 450)
+        self._draw_box(panel, self.car_focus in (steps["type"], steps["color"]))
+
+        car_image = self._get_car_image(design)
+        if car_image is not None:
+            self.screen.blit(car_image, car_image.get_rect(center=(cx, 390)))
+
+        for kind, text, y in [("type", car_type, 520), ("color", color, 565)]:
+            if self.car_focus == steps[kind]:
+                text = f"<   {text}   >" #arrows only on the step being chosen
+            surf = self.font.render(text, False, self._step_color(steps[kind]))
+            self.screen.blit(surf, surf.get_rect(center=(cx, y)))
+
+    def _step_color(self, step: int) -> tuple[int, int, int]:
+        """Text color of a step of the car menu: accent if it is the current step,
+        normal if it is already confirmed, soft if it comes later"""
+        if step == self.car_focus:
+            return COLOR_ACCENT
+        if step < self.car_focus:
+            return COLOR_TEXT
+        return COLOR_HINT
+
+    def _draw_box(self, rect: pygame.Rect, active: bool) -> None:
+        """Draws a menu panel, with an accent border if it holds the current step"""
+        border_color = COLOR_ACCENT if active else COLOR_PANEL_BORDER
+        pygame.draw.rect(self.screen, COLOR_PANEL, rect, border_radius=8)
+        pygame.draw.rect(self.screen, border_color, rect, 2, border_radius=8)
+
+    def _draw_quit_confirm(self) -> None:
+        """Draws the "quit the race?" window over the race, with a Yes and a No button"""
+        cx = WINDOW_WIDTH // 2
+        cy = WINDOW_HEIGHT // 2
+        self.screen.blit(self.dark_overlay, (0, 0))
+
+        window = pygame.Rect(0, 0, 520, 240)
+        window.center = (cx, cy)
+        self._draw_box(window, False)
+
+        question = self.font.render("Quit the race?", False, COLOR_ACCENT)
+        self.screen.blit(question, question.get_rect(center=(cx, cy - 70)))
+        warning = self.hint_font.render("The current race will be lost", False, COLOR_HINT)
+        self.screen.blit(warning, warning.get_rect(center=(cx, cy - 30)))
+
+        # (label, is it the Yes button, x center)
+        for label, is_yes, x in [("Yes", True, cx - 110), ("No", False, cx + 110)]:
+            button = pygame.Rect(0, 0, 160, 50)
+            button.center = (x, cy + 50)
+
+            selected = is_yes == self.quit_yes
+            
+            #in this window the selected button is pink and the other one blue
+            border_color = COLOR_PANEL_BORDER if selected else COLOR_ACCENT
+            pygame.draw.rect(self.screen, COLOR_PANEL, button, border_radius=8)
+            pygame.draw.rect(self.screen, border_color, button, 2, border_radius=8)
+            text = self.font.render(label, False, COLOR_PANEL_BORDER if selected else COLOR_TEXT)
+            self.screen.blit(text, text.get_rect(center=button.center))
+
+        self._draw_hint("Left/Right : choose   ·   Enter : confirm   ·   Esc : back to the race")
+
     def _draw_finished(self, model: GameModel) -> None:
+        """Draws the end screen of the race"""
         cx = WINDOW_WIDTH // 2
         
         self._draw_title("Party finished")
@@ -193,7 +335,20 @@ class GameView:
             self.previews[circuit_name] = image
         return self.previews[circuit_name]
 
+    def _get_car_image(self, design: str) -> pygame.Surface | None:
+        """Returns the image of the car design scaled for the car menu, or None if there is no
+        assets/cars/<design>.png. The scaled image is kept in self.car_images for the next frames"""
+        if design not in self.car_images:
+            image = self.assets.get(f"cars/{design}")
+            if image is not None:
+                # same height for every car, the width keeps the image proportions
+                scale = CAR_PREVIEW_HEIGHT / image.get_height()
+                image = pygame.transform.smoothscale_by(image, scale)
+            self.car_images[design] = image
+        return self.car_images[design]
+
     def _draw_title(self, text: str) -> None:
+        """Draws the title of a screen, centered at the top"""
         cx = WINDOW_WIDTH // 2
                          
         title_surf = self.font.render(
@@ -201,6 +356,7 @@ class GameView:
         self.screen.blit(title_surf, title_surf.get_rect(center=(cx, 160)))
 
     def _draw_hint(self, text: str) -> None:
+        """Draws the help text about the keys, centered at the bottom"""
         cx = WINDOW_WIDTH // 2
         cy = WINDOW_HEIGHT - 100
         hint_surf = self.hint_font.render(text, False, COLOR_HINT)
