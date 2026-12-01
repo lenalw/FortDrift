@@ -13,6 +13,7 @@ from view.car_view import CarSprite
 from view.forest_theme import ForestTheme
 from view.city_theme import CityTheme
 from view.theme import Theme
+from view.hud import Hud   
 
 class GameView:
 
@@ -30,6 +31,7 @@ class GameView:
 
         # circuit name -> preview image already scaled, so we scale each image only once
         self.previews = dict()
+        self.hud = Hud() # stats pop-up menu
 
     def set_theme(self, theme: Theme | None) -> None:
         """Sets the Theme chosen by the user (None uses the terrain colors)"""
@@ -79,6 +81,8 @@ class GameView:
         
         for car in self.cars:
             car.draw(self.screen)
+        
+        self.hud.draw(self.screen, model.cars, [player.name for player in model.players]) # stats menu drawn after cars
 
 
     def change_theme(self, direction: int) -> None:

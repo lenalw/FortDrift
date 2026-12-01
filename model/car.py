@@ -30,6 +30,7 @@ class Car:
         self.terrain: Terrain = get_terrain("road") # car gets terrain type
         self.is_drifting: bool = False   # True while the tires slide sideways
         # self.sprite = self.build_sprite()
+        self.slip: float = 0.0   # sideways speed / grip limit: above 1 the tires slide
 
     def get_forward_vector(self) -> tuple[float, float]: # the unit vector pointing along the car's heading, in screen coordinates
         rad = math.radians(self.angle)
@@ -87,9 +88,11 @@ class Car:
         self.terrain = terrain_at(self.x, self.y)  # remembered so accelerate/brake use its traction
         forward = self.get_forward_speed() * self.terrain.ground_friction
         sideways = self.get_sideways_speed() # now has sideways speed 
-
+        limit = self.terrain.drift_threshold * self.grip
+        self.slip = abs(sideways) / limit if limit > 0 else 0.0
+        
         # grip or drift: the tires can only cancel a small sideways speed
-        if abs(sideways) < self.terrain.drift_threshold * self.grip:
+        if abs(sideways) < limit:
             sideways = 0.0
             self.is_drifting = False
         else:

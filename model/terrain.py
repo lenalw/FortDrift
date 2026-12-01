@@ -34,7 +34,7 @@ class Terrain(ABC):
 class Road(Terrain): # Asphalt: high traction, hard drift, stops sliding quickly
 
     def __init__(self):
-        super().__init__(traction=1.0, drift_threshold=0.3,
+        super().__init__(traction=1.0, drift_threshold=0.15,
                          drift_friction=0.25, ground_friction=0.99)
 
     def get_name(self) -> str:
