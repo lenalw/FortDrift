@@ -62,3 +62,13 @@ circuits/test_track.txt was generated with AI, only to avoid typing the grid let
 `load_car_catalogue` (model/game_model.py): AI added the return type, fixed the `iterdir()` call and improved the docstring
 
 view/ (Lena): AI added the type hints of the functions, because it is repetitive and takes time.
+
+Car physics, terrains, controls and HUD (Sabby): Claude (Anthropic) was used as a tutor and helper.
+
+- Syntax and debugging: AI helped fix errors and crashes (indentation, missing imports, wrong names, module not found).
+
+- `model/car.py`: AI provided the physics relations and the original constants, which were fine-tuned by hand later (velocity vector split into forward and sideways speed, grip and drift rules, air drag, ground friction, wall bounce, handbrake, wall collision, car presets constants).
+
+- `model/terrain.py`: AI helped design the `Terrain` classes and suggested the starting values, which were hand-tuned in game after testing. 
+
+- `view/hud.py` and `view/skid_marks.py`: AI was used to conceptualize the HUD (grip bar behaviour, layout) and later fine-tuned by hand. 
