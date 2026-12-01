@@ -94,6 +94,10 @@ class GameModel:
                 tile = self.circuit.get_tile_at_pixel(car.x, car.y)
                 self.race.enter_tile(player, car, tile)
 
+        #car-to-car collision, once both cars have moved
+        if len(self.cars) == 2:
+            self.cars[0].collide_with(self.cars[1], self.get_terrain_at)
+
         if self.race.is_finished():
             self.state = GameState.FINISHED
 

@@ -2,7 +2,8 @@ import pygame
 import math
 from constants import (
     CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE, CAR_BRAKE, CAR_MAX_REVERSE,CAR_TURN_SPEED,
-    CAR_MAX_SPEED, CAR_REVERSE_ACCELERATION,CAR_COLLISION_RADIUS, WALL_BOUNCE, CAR_AIR_DRAG, HANDBRAKE_GRIP
+    CAR_MAX_SPEED, CAR_REVERSE_ACCELERATION,CAR_COLLISION_RADIUS, WALL_BOUNCE, CAR_AIR_DRAG, HANDBRAKE_GRIP,
+    CARS_BOUNCE
 )
 
 from model.terrain import Terrain, get_terrain # need to import for car physics in controller 
@@ -17,6 +18,7 @@ class Car:
     turn_speed: float = CAR_TURN_SPEED       # degrees of steering per frame
     brake_force: float = CAR_BRAKE           # speed removed per frame of braking
     grip: float = 1.0                        # multiplies the terrain's drift_threshold (higher = drifts less)
+    mass: float = 1.0                        # in a car-to-car hit, the lighter car is pushed more
 
     def __init__(self, start_col: int, start_row: int, design: str = "sedan/orange"):
         # design is the car image name relative to assets/cars/
@@ -131,6 +133,39 @@ class Car:
             self.y += self.vy
 
   
+    def collide_with(self, other: "Car", terrain_at) -> None:
+        """Bounce between two cars: they exchange speed along the line between their centers,
+        the lighter car is pushed more. A side hit can make a car drift (see update)."""
+        dx, dy = other.x - self.x, other.y - self.y
+        distance = math.hypot(dx, dy)
+        min_distance = 2 * CAR_COLLISION_RADIUS
+        if distance >= min_distance or distance == 0:
+            return                                   # not touching
+        nx, ny = dx / distance, dy / distance        # unit vector from self to other
+
+        # push them apart so they don't stay stuck inside each other (never into a wall)
+        overlap = min_distance - distance
+        total_mass = self.mass + other.mass
+        self.push(-nx * overlap * other.mass / total_mass, -ny * overlap * other.mass / total_mass, terrain_at)
+        other.push(nx * overlap * self.mass / total_mass, ny * overlap * self.mass / total_mass, terrain_at)
+
+        # speed at which they come toward each other, along the hit direction
+        closing = (self.vx - other.vx) * nx + (self.vy - other.vy) * ny
+        if closing <= 0:
+            return                                   # already moving apart
+        impulse = (1 + CARS_BOUNCE) * closing / (1 / self.mass + 1 / other.mass)
+        self.vx -= impulse / self.mass * nx
+        self.vy -= impulse / self.mass * ny
+        other.vx += impulse / other.mass * nx
+        other.vy += impulse / other.mass * ny
+
+    def push(self, dx: float, dy: float, terrain_at) -> None:
+        """Moves the car by (dx, dy) unless that would put it inside solid terrain."""
+        if not terrain_at(self.x + dx, self.y + dy).is_solid:
+            self.x += dx
+            self.y += dy
+
+
 ## ~~ Lena : for now I'm commenting these but i'll delete them cuz the visuals are taken care of in /view/car_view c:
 
     #def build_sprite(self) -> pygame.Surface:
@@ -152,6 +187,7 @@ class Speedster(Car):
     turn_speed = 2.6
     brake_force = 0.09
     grip = 0.8
+    mass = 0.9
 
 
 class Handler(Car):
@@ -161,6 +197,7 @@ class Handler(Car):
     turn_speed = 3.6
     brake_force = 0.12
     grip = 1.4
+    mass = 1.0
 
 
 class Drifter(Car):
@@ -170,6 +207,7 @@ class Drifter(Car):
     turn_speed = 3.4
     brake_force = 0.1
     grip = 0.6
+    mass = 1.1
 
 
 class Heavy(Car):
@@ -179,6 +217,7 @@ class Heavy(Car):
     turn_speed = 2.4
     brake_force = 0.08
     grip = 1.6
+    mass = 1.8
 
 
 # car type folder in assets/cars -> preset used for its stats (types not listed are a Classic Car)
