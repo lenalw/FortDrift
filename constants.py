@@ -3,13 +3,16 @@ ASSETS_DIR = Path(__file__).parent / "assets"
 CIRCUITS_DIR = Path(__file__).parent / "circuits"
 FONT_PATH = ASSETS_DIR / "fonts" / "Jersey10-Regular.ttf"
 
-WINDOW_WIDTH = 1024
-WINDOW_HEIGHT = 768
 FPS = 60
 
 TILE_SIZE = 64
 GRID_COLS = 16
 GRID_ROWS = 12
+
+HUD_HEIGHT = 80 #band above the circuit during the race (names, laps, speed)
+WINDOW_WIDTH = 1024
+# the circuit (12 rows of 64 px) plus the HUD band, so the HUD never hides the track
+WINDOW_HEIGHT = GRID_ROWS * TILE_SIZE + HUD_HEIGHT
 
 CAR_ACCELERATION = 0.05
 CAR_REVERSE_ACCELERATION = 0.03   # reversing is weaker than going forward
@@ -55,6 +58,20 @@ PREVIEW_WIDTH = 360
 PREVIEW_HEIGHT = 270
 # height of the car image in the car menu
 CAR_PREVIEW_HEIGHT = 160
+
+# --- HUD ---
+HUD_MARGIN = 6 # space between the edges of the band and the player panels
+ICON_HEIGHT = 52 # height of the small car image of each player
+SPEED_TO_KMH = 40 # display scale: pixels per frame -> "km/h" shown to the player
+SPEED_BAR_WIDTH = 100 # width of the speed bar, full at CAR_MAX_SPEED
+COMPASS_RADIUS = 24 # size of the compass showing heading and real direction
+COLOR_DRIFT = (255, 60, 170) # color of the DRIFT bar
+FLASH_MS = 120 # how fast the DRIFT bar blinks, in milliseconds
+SMALL_ICON_SIZE = 24 # flags and lap icon: 16 px pixel art images shown a bit bigger
+ICON_GAP = 4 # pixels between two checkpoint flags
+CHECKPOINT_AREA = 120 # width available for the flags, before the compass
+FLAG_WAVE_MS = 300 # time between the two images of a waving flag, in milliseconds
+
 
 
 # --- Colors terrain ---

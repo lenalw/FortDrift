@@ -1,51 +1,86 @@
 import math
 import pygame
 from constants import (
-    FONT_PATH, HINT_FONT_SIZE, WINDOW_WIDTH,
-    COLOR_PANEL, COLOR_PANEL_BORDER, COLOR_TEXT, COLOR_ACCENT, COLOR_HINT
+    FONT_PATH, FONT_SIZE, HINT_FONT_SIZE, WINDOW_WIDTH, HUD_HEIGHT, CAR_MAX_SPEED,
+    COLOR_BG, COLOR_PANEL, COLOR_PANEL_BORDER, COLOR_TEXT, COLOR_ACCENT, COLOR_HINT,
+    HUD_MARGIN, ICON_HEIGHT, SPEED_TO_KMH, SPEED_BAR_WIDTH, COMPASS_RADIUS, COLOR_DRIFT,
+    FLASH_MS, SMALL_ICON_SIZE, ICON_GAP, CHECKPOINT_AREA, FLAG_WAVE_MS
 )
 from model.car import Car
 from model.race import Race
-
-HUD_WIDTH = 200
-HUD_HEIGHT = 115
-HUD_MARGIN = 10
-SPEED_TO_KMH = 40        # display scale: pixels per frame -> "km/h" shown to the player
-# DRIFT_BAR_MAX = 1.5      # testing new function, might not be needed
-COMPASS_RADIUS = 28
-COLOR_DRIFT = (255, 60, 170)
-FLASH_MS = 120           # how fast the DRIFT bar blinks, in milliseconds
+from view.asset_manager import AssetManager
 
 
 class Hud:
-    """Draws one panel per player with its speed, direction and drift. Only reads the cars."""
+    """Draws the band above the circuit during the race, with one panel per player"""
 
-    def __init__(self) -> None:
-        self.font = pygame.font.Font(FONT_PATH, HINT_FONT_SIZE)
+    def __init__(self, assets: AssetManager) -> None:
+        """Creates the fonts and loads the small images of the HUD once"""
+        self.font = pygame.font.Font(FONT_PATH, FONT_SIZE)
+        self.small_font = pygame.font.Font(FONT_PATH, HINT_FONT_SIZE)
+        self.assets = assets
+
+        # car design -> small car image already scaled, same idea as the menu images
+        self.icons = dict()
+
+        #each flag has 2 images (_1 and _2), shown one after the other the flag waves
+        self.green_flags = []
+        self.grey_flags = []
+        for i in (1, 2):
+            self.green_flags.append(self._load_small_icon(f"items/flag_green_{i}"))
+            self.grey_flags.append(self._load_small_icon(f"items/flag_gray_{i}"))
+        self.lap_icon = self._load_small_icon("items/checkered")
 
     def draw(self, screen: pygame.Surface, cars: list[Car], player_names: list[str], race: Race) -> None:
-        """Player 1's panel goes top left, player 2's top right."""
+        """Draws the band: player 1 on the left half, player 2 on the right half (like on the keyboard)"""
+        pygame.draw.rect(screen, COLOR_BG, (0, 0, WINDOW_WIDTH, HUD_HEIGHT))
+
+        half = WINDOW_WIDTH // 2
         for i, car in enumerate(cars):
-            x = HUD_MARGIN if i == 0 else WINDOW_WIDTH - HUD_WIDTH - HUD_MARGIN
-            self._draw_panel(screen, car, player_names[i], x, HUD_MARGIN)
-            self._draw_lap(screen, race, i, x + 10, HUD_MARGIN + HUD_HEIGHT - 30)
+            panel = pygame.Rect(0, 0, half - 2 * HUD_MARGIN, HUD_HEIGHT - 2 * HUD_MARGIN)
+            panel.topleft = (i * half + HUD_MARGIN, HUD_MARGIN)
+            self._draw_panel(screen, panel, car, player_names[i], race, i)
 
-    def _draw_panel(self, screen: pygame.Surface, car: Car, name: str, x: int, y: int) -> None:
-        # see-through background so the track stays a bit visible under it
-        background = pygame.Surface((HUD_WIDTH, HUD_HEIGHT), pygame.SRCALPHA)
-        background.fill((*COLOR_PANEL, 200))
-        screen.blit(background, (x, y))
-        pygame.draw.rect(screen, COLOR_PANEL_BORDER, (x, y, HUD_WIDTH, HUD_HEIGHT), 2)
+    def _draw_panel(self, screen: pygame.Surface, panel: pygame.Rect, car: Car, name: str, race: Race, player: int) -> None:
+        """Draws the panel of one player, in columns:
+        car | name and lap | speed | grip and checkpoints | compass"""
+        pygame.draw.rect(screen, COLOR_PANEL, panel, border_radius=8)
+        pygame.draw.rect(screen, COLOR_PANEL_BORDER, panel, 2, border_radius=8)
 
+        # y of the 2 lines of the panel
+        top = panel.y + 8
+        bottom = panel.y + 38
+
+        car_icon = self._get_icon(car.design)
+        if car_icon is not None:
+            screen.blit(car_icon, car_icon.get_rect(center=(panel.x + 30, panel.centery)))
+
+        name_surf = self.font.render(name, False, COLOR_TEXT)
+        screen.blit(name_surf, (panel.x + 60, top - 4))
+        self._draw_lap(screen, race, player, panel.x + 60, bottom)
+
+        self._draw_speed(screen, car, panel.x + 190, top, bottom)
+
+        self._draw_drift_bar(screen, car, panel.x + 310, top + 8)
+        self._draw_checkpoints(screen, race, player, panel.x + 310, bottom)
+
+        self._draw_compass(screen, car, panel.right - COMPASS_RADIUS - 10, panel.centery)
+
+    def _draw_speed(self, screen: pygame.Surface, car: Car, x: int, top: int, bottom: int) -> None:
+        """Draws the speed in km/h and a bar under it, full at CAR_MAX_SPEED"""
         speed = car.get_forward_speed()
         speed_text = f"{round(abs(speed) * SPEED_TO_KMH)} km/h"
         if speed < 0:
-            speed_text += "  R"   # reversing
-        screen.blit(self.font.render(name, False, COLOR_HINT), (x + 10, y + 6))
-        screen.blit(self.font.render(speed_text, False, COLOR_TEXT), (x + 10, y + 30))
+            speed_text += "  R" #reversing
+        speed_surf = self.small_font.render(speed_text, False, COLOR_TEXT)
+        screen.blit(speed_surf, (x, top))
 
-        self._draw_compass(screen, car, x + HUD_WIDTH - COMPASS_RADIUS - 10, y + HUD_HEIGHT // 2)
-        self._draw_drift_bar(screen, car, x + 10, y + 62)
+        # min because a boost can go faster than CAR_MAX_SPEED, the bar must not overflow
+        fill = min(abs(speed) / CAR_MAX_SPEED, 1.0)
+        bar_y = bottom + 8
+        #last param = border width so only the outline is drawn
+        pygame.draw.rect(screen, COLOR_HINT, (x, bar_y, SPEED_BAR_WIDTH, 10), 1)
+        pygame.draw.rect(screen, COLOR_ACCENT, (x, bar_y, int(SPEED_BAR_WIDTH * fill), 10))
 
     def _draw_compass(self, screen: pygame.Surface, car: Car, cx: int, cy: int) -> None:
         """Grey line: where the car points. Cyan line: where it is actually going."""
@@ -64,7 +99,6 @@ class Hud:
             pygame.draw.line(screen, COLOR_ACCENT, (cx, cy), tip, 3)
             pygame.draw.circle(screen, COLOR_ACCENT, tip, 4)   # arrow tip
 
-
     def _draw_drift_bar(self, screen: pygame.Surface, car: Car, x: int, y: int) -> None:
         """Grip left before the tires slide: full when driving straight, shrinks in corners.
         While drifting the bar is full and flashes pink, with the label DRIFT."""
@@ -80,14 +114,71 @@ class Hud:
             fill = 1.0 - min(car.slip, 1.0)   # grip left
             flash_on = True
 
-        screen.blit(self.font.render(label, False, color), (x, y - 8))
+        screen.blit(self.small_font.render(label, False, color), (x, y - 8))
         pygame.draw.rect(screen, COLOR_HINT, (bar_x, y, bar_width, bar_height), 1)
         if flash_on:
             pygame.draw.rect(screen, color, (bar_x, y, int(bar_width * fill), bar_height))
 
     def _draw_lap(self, screen: pygame.Surface, race: Race, player: int, x: int, y: int) -> None:
-        """Lap the player is driving, ex: "Lap 2/3" (race.laps counts the laps already finished)."""
+        """Draws the lap the player is driving, ex: "Lap 2/3", with a small checkered icon before it"""
+        #race.laps counts the laps already finished, so +1 for the current one
         lap = min(race.laps[player] + 1, race.total_laps)
-        screen.blit(self.font.render(f"Lap {lap}/{race.total_laps}", False, COLOR_TEXT), (x, y))
 
-        
+        if self.lap_icon is not None:
+            screen.blit(self.lap_icon, (x, y + 2))
+            x += SMALL_ICON_SIZE + ICON_GAP #the text goes after the icon
+
+        lap_surf = self.small_font.render(f"Lap {lap}/{race.total_laps}", False, COLOR_ACCENT)
+        screen.blit(lap_surf, (x, y))
+
+    def _draw_checkpoints(self, screen: pygame.Surface, race: Race, player: int, x: int, y: int) -> None:
+        """Draws one flag per checkpoint: green and waving if it is crossed, grey if not.
+        If the flags don't fit or an image is missing, shows a text like "CP 1/3" instead"""
+        nb_passed = len(race.checkpoints_passed[player])
+        nb_checkpoints = race.nb_checkpoints
+
+        step = SMALL_ICON_SIZE + ICON_GAP
+        # n flags have only n - 1 gaps between them
+        row_width = nb_checkpoints * step - ICON_GAP
+
+        if row_width > CHECKPOINT_AREA or None in self.green_flags or None in self.grey_flags:
+            # cyan when every checkpoint is crossed, so the player knows the finish line will count
+            if nb_passed >= nb_checkpoints:
+                color = COLOR_ACCENT
+            else:
+                color = COLOR_TEXT
+            cp_surf = self.small_font.render(f"CP {nb_passed}/{nb_checkpoints}", False, color)
+            screen.blit(cp_surf, (x, y))
+            return
+
+        #0 or 1 : which image of the flag, changes every FLAG_WAVE_MS
+        frame = (pygame.time.get_ticks() // FLAG_WAVE_MS) % 2
+        for k in range(nb_checkpoints):
+            # only the number of crossed checkpoints matters, not which ones
+            if k < nb_passed:
+                flag = self.green_flags[frame]
+            else:
+                flag = self.grey_flags[0] #not crossed yet: the grey flag doesn't move
+            screen.blit(flag, (x + k * step, y + 2))
+
+    #helper functions
+    def _load_small_icon(self, name: str) -> pygame.Surface | None:
+        """Returns the image assets/<name>.png scaled to SMALL_ICON_SIZE, or None if there is no image"""
+        image = self.assets.get(name)
+        if image is None:
+            return None
+        # scale and not smoothscale: pixel art images, smoothscale would make them blurry
+        return pygame.transform.scale(image, (SMALL_ICON_SIZE, SMALL_ICON_SIZE))
+
+    def _get_icon(self, design: str) -> pygame.Surface | None:
+        """Returns the image of the car design scaled to ICON_HEIGHT, or None if there is no
+        assets/cars/<design>.png. The scaled image is kept in self.icons for the next frames"""
+        if design not in self.icons:
+            image = self.assets.get(f"cars/{design}")
+            if image is not None:
+                # same height for every car, the width keeps the image proportions
+                scale = ICON_HEIGHT / image.get_height()
+                image = pygame.transform.smoothscale_by(image, scale)
+            # None is stored too, so we don't search a missing image again every frame
+            self.icons[design] = image
+        return self.icons[design]

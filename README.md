@@ -67,6 +67,8 @@ view/: AI added the type hints of the functions, because it is repetitive and ta
 
 view/game*view.py: AI wrote some of the docstrings of GameView (the class, **init**, draw, change_theme and the *draw\*... methods)
 
+`view/hud.py`: the HUD has a lot of visual elements, so I asked AI to guide me step by step to code it (layout, panels, speed bar, car icon). AI wrote only the checkpoint flags: one flag per checkpoint, grey until it is crossed, then green and waving (the two images `flag_green_1` / `flag_green_2` shown one after the other)
+
 ## Sabby
 
 Car physics, terrains, controls and HUD: Claude (Anthropic) was used as a tutor and helper.
