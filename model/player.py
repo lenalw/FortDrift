@@ -5,9 +5,10 @@ class Player:
     """A player of the race: their name and the car they chose in the car menu"""
 
     def __init__(self, name: str):
-        """Creates a player with the given name and the first car of the catalogue"""
-        self.name: str = name
-        # never changed, used again if the player erases their whole name
+        """Creates a player with the first car of the catalogue and no name typed yet.
+        name is the default name, used if the player does not type one"""
+        self.name: str = ""
+        # never changed, used if the player leaves their name empty
         self.default_name: str = name
         #indexes in the car catalogue, changed by the car menu
         self.type_index: int = 0
@@ -22,7 +23,7 @@ class Player:
 
     def add_letter(self, letter: str) -> None:
         """Adds one letter at the end of the name.
-        Does nothing if the name is already full, or if the key is not a visible character (ex: Enter)"""
+        Does nothing if the name is already full, or if the key is not a visible character"""
         if letter.isprintable() and len(self.name) < MAX_NAME_LENGTH:
             self.name += letter
 
