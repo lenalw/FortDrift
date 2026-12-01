@@ -9,6 +9,14 @@ from model.terrain import Terrain, get_terrain # need to import for car physics 
 
 
 class Car:
+    """A player's car: position, velocity and driving physics.
+    The class attributes are the car's statistics: each preset (subclass) changes them."""
+
+    display_name: str = "Classic"            # name of the preset, for the menu and the HUD
+    acceleration: float = CAR_ACCELERATION   # speed gained per frame of gas (more = higher top speed)
+    turn_speed: float = CAR_TURN_SPEED       # degrees of steering per frame
+    brake_force: float = CAR_BRAKE           # speed removed per frame of braking
+    grip: float = 1.0                        # multiplies the terrain's drift_threshold (higher = drifts less)
 
     def __init__(self, start_col: int, start_row: int, design: str = "sedan/orange"):
         # design is the car image name relative to assets/cars/
@@ -50,7 +58,7 @@ class Car:
         self.set_velocity(value, 0.0)
 
     def accelerate(self) -> None: # Engine pushes the car forward, up to its top speed
-        forward = min(self.get_forward_speed() + CAR_ACCELERATION * self.terrain.traction, CAR_MAX_SPEED)
+        forward = min(self.get_forward_speed() + self.acceleration * self.terrain.traction, CAR_MAX_SPEED)
         self.set_velocity(forward, self.get_sideways_speed())
 
     def reverse(self) -> None: # Engine pushes the car backward, weaker and slower than forward
@@ -59,7 +67,7 @@ class Car:
 
     def brake(self) -> None: # Slows the car down toward 0 without ever changing its direction
         forward = self.get_forward_speed()
-        force = CAR_BRAKE * self.terrain.traction
+        force = self.brake_force * self.terrain.traction
         if forward > 0:
             forward = max(forward - force, 0.0)
         else:
@@ -71,7 +79,7 @@ class Car:
         if forward == 0:
             return                          # can't turn while stopped
         sign = 1 if forward > 0 else -1     # steering flips when reversing
-        self.angle += direction * CAR_TURN_SPEED * sign
+        self.angle += direction * self.turn_speed * sign
 
     def update(self, terrain_at) -> None:
         """Applies ground friction, tire grip or drift, and air drag, then moves the car.
@@ -81,7 +89,7 @@ class Car:
         sideways = self.get_sideways_speed() # now has sideways speed 
 
         # grip or drift: the tires can only cancel a small sideways speed
-        if abs(sideways) < self.terrain.drift_threshold:
+        if abs(sideways) < self.terrain.drift_threshold * self.grip:
             sideways = 0.0
             self.is_drifting = False
         else:
@@ -124,3 +132,57 @@ class Car:
     #    rotated = pygame.transform.rotate(self.sprite, -self.angle)
     #    rect = rotated.get_rect(center=(int(self.x), int(self.y)))
     #    return rotated, rect
+
+
+class Speedster(Car):
+    """Fast and quick to accelerate, but slides easily and needs room to brake."""
+    display_name = "Speedster"
+    acceleration = 0.065
+    turn_speed = 2.6
+    brake_force = 0.09
+    grip = 0.8
+
+
+class Handler(Car):
+    """Slower, but turns sharply, brakes hard and holds the road."""
+    display_name = "Handler"
+    acceleration = 0.045
+    turn_speed = 3.6
+    brake_force = 0.12
+    grip = 1.4
+
+
+class Drifter(Car):
+    """Average speed with loose tires: slides in almost every corner."""
+    display_name = "Drifter"
+    acceleration = 0.055
+    turn_speed = 3.4
+    brake_force = 0.1
+    grip = 0.6
+
+
+class Heavy(Car):
+    """Big vehicle: slow to speed up and to turn, but very stable."""
+    display_name = "Heavy"
+    acceleration = 0.04
+    turn_speed = 2.4
+    brake_force = 0.08
+    grip = 1.6
+
+
+# car type folder in assets/cars -> preset used for its stats (types not listed are a Classic Car)
+CAR_CLASSES_BY_TYPE: dict[str, type[Car]] = {
+    "supercar": Speedster,
+    "compact": Handler,
+    "muscle": Drifter,
+    "firetruck": Heavy,
+    "van": Heavy,
+    "pickup": Heavy,
+    "limousine": Heavy,
+}
+
+
+def get_car_class(design: str) -> type[Car]:
+    """Returns the preset matching a car design, ex: "supercar/red" -> Speedster."""
+    car_type = design.split("/")[0]
+    return CAR_CLASSES_BY_TYPE.get(car_type, Car)
