@@ -12,7 +12,9 @@ from controller.input_handler import InputHandler, PLAYER_1_KEYS, PLAYER_2_KEYS
 class GameController:
 
     def __init__(self):
-        self.screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
+        # the game is always drawn in WINDOW_WIDTH x WINDOW_HEIGHT, SCALED stretches it to the window size
+        # (keeping the proportions) and RESIZABLE lets the player resize the window
+        self.screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SCALED | pygame.RESIZABLE)
         self.clock = pygame.time.Clock()
         self.model = GameModel()
         self.view = GameView(self.screen)
@@ -32,10 +34,11 @@ class GameController:
                 self.quit()
 
             elif event.type == pygame.KEYDOWN:
-                self.handle_keydown(event.key)
+                self.handle_keydown(event)
 
-    def handle_keydown(self, key: int) -> None:
-        """ """
+    def handle_keydown(self, event: pygame.event.Event) -> None:
+        """Sends a key press to the handler of the current screen"""
+        key = event.key
         state = self.model.state
         if state == GameState.MENU:
             self.handle_menu_key(key)
@@ -47,14 +50,33 @@ class GameController:
             self.handle_circuit_key(key)
         
         elif state == GameState.CAR:
-            self.handle_car_key(key)
+            # the whole event, because typing a name needs the character (event.unicode)
+            self.handle_car_key(event)
                                 
         elif state == GameState.RACING:
             self.handle_racing_key(key)
-    
+
+        elif state == GameState.PAUSED:
+            self.handle_pause_key(key)
+
     def handle_racing_key(self, key: int) -> None:
+        """During the race, Esc pauses it and asks the players if they really want to quit"""
         if key == pygame.K_ESCAPE:
-            self.model.state = GameState.MENU # ESC go back to the menu instead:
+            self.view.reset_quit_choice()
+            # the model only moves the cars in RACING, so the race is frozen while PAUSED
+            self.model.state = GameState.PAUSED
+
+    def handle_pause_key(self, key: int) -> None:
+        """Quit confirmation: Left/Right choose Yes or No, Enter confirms, Esc goes back to the race"""
+        if key in (pygame.K_LEFT, pygame.K_RIGHT):
+            self.view.toggle_quit_choice()
+        elif key == pygame.K_ESCAPE:
+            self.model.state = GameState.RACING
+        elif key == pygame.K_RETURN:
+            if self.view.quit_yes:
+                self.model.state = GameState.MENU
+            else:
+                self.model.state = GameState.RACING
     
     def handle_menu_key(self, key: int) -> None:
         if key == pygame.K_RETURN:
@@ -75,7 +97,6 @@ class GameController:
             self.model.state = GameState.CIRCUIT
 
     def handle_circuit_key(self, key: int) -> None:
-        #~~ Lena : fonction  change_circuit à ajouter dans model   
         if key == pygame.K_LEFT:
             self.model.change_circuit(-1)
         elif key == pygame.K_RIGHT:
@@ -85,21 +106,44 @@ class GameController:
             self.model.state = GameState.THEME
 
         elif key == pygame.K_RETURN:
+            self.view.reset_car_focus()
             self.model.state = GameState.CAR
 
-    def handle_car_key(self, key: int) -> None:
-        if key == pygame.K_LEFT:
-            self.model.change_car_type(-1)
-        elif key == pygame.K_RIGHT:
-            self.model.change_car_type(1)
+    def handle_car_key(self, event: pygame.event.Event) -> None:
+        """Car menu, step by step: name, type then color of Player 1, then the same for Player 2.
+        Enter confirms the step (the last one starts the race), Esc goes back one step"""
+        key = event.key
+        #the view knows the current step nd the model stores the choices
+        player, row = self.view.get_focused_row()
+
+        if key == pygame.K_RETURN:
+            if not self.view.move_car_focus(1):
+                self.start_race()
 
         elif key == pygame.K_ESCAPE:
-            self.model.state = GameState.CIRCUIT
+            if not self.view.move_car_focus(-1):
+                self.model.state = GameState.CIRCUIT
 
-        elif key == pygame.K_RETURN:
-            self.model.load_circuit(self.model.get_circuit_name())
-            self.view.set_cars(self.model.cars)
-            self.model.state = GameState.RACING    
+        elif row == "name":
+            if key == pygame.K_BACKSPACE:
+                self.model.players[player].remove_letter()
+            else:
+                self.model.players[player].add_letter(event.unicode)
+
+        elif key in (pygame.K_LEFT, pygame.K_RIGHT):
+            direction = -1 if key == pygame.K_LEFT else 1
+            if row == "type":
+                self.model.change_car_type(player, direction)
+            elif row == "color":
+                self.model.change_car_color(player, direction)
+
+    def start_race(self) -> None:
+        """Loads the chosen circuit with the chosen cars and starts the race"""
+        for player in self.model.players:
+            player.fix_empty_name()
+        self.model.load_circuit(self.model.get_circuit_name())
+        self.view.set_cars(self.model.cars)
+        self.model.state = GameState.RACING
 
     def update(self) -> None:
         if self.model.state != GameState.RACING:
@@ -128,7 +172,3 @@ class GameController:
         self.running = False
         pygame.quit()
         sys.exit()
-
-
-    def move_car_focus(self, direction : int) -> None:
-        pass
