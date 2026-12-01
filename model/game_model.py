@@ -1,5 +1,5 @@
 from constants import GameState, CIRCUITS_DIR, ASSETS_DIR
-from model.car import Car
+from model.car import Car, get_car_class
 from model.circuit import Circuit
 from model.race import Race
 from model.terrain import get_terrain
@@ -61,6 +61,8 @@ class GameModel:
             start = self.circuit.find_block(f"start_{i + 1}")
             #car image chosen by this player in the car menu
             design = self.players[i].get_design(self.car_catalogue)
+            # the car type decides the stats (ex: "supercar/red" -> Speedster)
+            car_class = get_car_class(design)
 
             if start is None:
                 self.cars.append(car_class(0, 0, design))
