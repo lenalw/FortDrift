@@ -1,6 +1,6 @@
 import pygame
 from constants import (
-    WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE,
+    WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE, HUD_HEIGHT,
     COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER,
     COLOR_HINT, GameState, FONT_PATH, FONT_SIZE, HINT_FONT_SIZE, TERRAIN_TYPES,
     PREVIEW_WIDTH, PREVIEW_HEIGHT, CAR_PREVIEW_HEIGHT
@@ -47,7 +47,9 @@ class GameView:
         self.previews = dict()
         # car design -> car image already scaled for the car menu, same idea as self.previews // cache - faster retrieval ~~ same principal as self.previews
         self.car_images = dict()
-        self.hud = Hud() # stats pop-up menu
+        self.hud = Hud(self.assets) #band above the circuit with the stats of each player
+        # the race is drawn here first, then this surface is pasted under the HUD bandso the circuit, the cars and the skid marks keep their model coordinates
+        self.track_surface = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT - HUD_HEIGHT))
         self.skid_marks = SkidMarks()   # skid marks: fading tire marks while drifting
 
     def set_theme(self, theme: Theme | None) -> None:
@@ -98,18 +100,20 @@ class GameView:
 
 
     def _draw_racing(self, model: GameModel) -> None:
-        """Draws the race: the circuit, then the cars on top of it"""
+        """Draws the race: the HUD band at the top, and under it the circuit with the cars on top of it"""
         if model.circuit is None:
             return
-        
-        self.circuit_renderer.draw(self.screen, model.circuit)
+
+        self.track_surface.fill(COLOR_BG)
+        self.circuit_renderer.draw(self.track_surface, model.circuit)
         self.skid_marks.update(model.cars)   # skid marks: drawn before the cars so they appear under them
-        self.skid_marks.draw(self.screen)    # skid marks
+        self.skid_marks.draw(self.track_surface)    # skid marks
 
         for car in self.cars:
-            car.draw(self.screen)
-        
-        self.hud.draw(self.screen, model.cars, [player.name for player in model.players], model.race) # stats menu drawn after cars
+            car.draw(self.track_surface)
+        self.screen.blit(self.track_surface, (0, HUD_HEIGHT))
+
+        self.hud.draw(self.screen, model.cars, [player.name for player in model.players], model.race)
 
 
     def change_theme(self, direction: int) -> None:
