@@ -2,7 +2,7 @@ import pygame
 import math
 from constants import (
     CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE, CAR_BRAKE, CAR_MAX_REVERSE,CAR_TURN_SPEED,
-    CAR_MAX_SPEED, CAR_REVERSE_ACCELERATION,CAR_COLLISION_RADIUS, WALL_BOUNCE, CAR_AIR_DRAG
+    CAR_MAX_SPEED, CAR_REVERSE_ACCELERATION,CAR_COLLISION_RADIUS, WALL_BOUNCE, CAR_AIR_DRAG, HANDBRAKE_GRIP
 )
 
 from model.terrain import Terrain, get_terrain # need to import for car physics in controller 
@@ -31,6 +31,7 @@ class Car:
         self.is_drifting: bool = False   # True while the tires slide sideways
         # self.sprite = self.build_sprite()
         self.slip: float = 0.0   # sideways speed / grip limit: above 1 the tires slide
+        self.is_braking: bool = False   # set by brake(), used once by update() -> implementing drifting with brake applied
 
     def get_forward_vector(self) -> tuple[float, float]: # the unit vector pointing along the car's heading, in screen coordinates
         rad = math.radians(self.angle)
@@ -67,6 +68,7 @@ class Car:
         self.set_velocity(forward, self.get_sideways_speed())
 
     def brake(self) -> None: # Slows the car down toward 0 without ever changing its direction
+        self.is_braking = True
         forward = self.get_forward_speed()
         force = self.brake_force * self.terrain.traction
         if forward > 0:
@@ -89,7 +91,13 @@ class Car:
         forward = self.get_forward_speed() * self.terrain.ground_friction
         sideways = self.get_sideways_speed() # now has sideways speed 
         limit = self.terrain.drift_threshold * self.grip
+        
+        if self.is_braking:
+            limit *= HANDBRAKE_GRIP   # braking locks the wheels: less grip, easier drift
+            
+        self.is_braking = False       # brake() must be called again next frame
         self.slip = abs(sideways) / limit if limit > 0 else 0.0
+
         
         # grip or drift: the tires can only cancel a small sideways speed
         if abs(sideways) < limit:
