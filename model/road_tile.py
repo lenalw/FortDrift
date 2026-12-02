@@ -3,20 +3,11 @@ from constants import TILE_SIZE
 
 
 class RoadTile:
+    """One square of the circuit grid: its position, its terrain name and its block (or None).
+    It only stores data, the drawing is done by the view (CircuitRenderer)."""
 
     def __init__(self, col: int, row: int):
         self.col = col
         self.row = row
-        self.sprite: pygame.Surface | None = None
-        self.terrain = "road" #default for now, maybe will be replaced by an object road?
-        self.block = None 
-
-    def get_sprite(self, tile_size: int = TILE_SIZE) -> pygame.Surface:
-        if self.sprite and self.sprite.get_width() == tile_size:
-            return self.sprite
-        surface = pygame.Surface((tile_size, tile_size))
-        surface.fill((80, 80, 90))
-        pygame.draw.rect(surface, (60, 60, 70), surface.get_rect(), 2)
-
-        self.sprite = surface
-        return self.sprite
+        self.terrain = "road"  # replaced by the terrain letter read in the circuit file
+        self.block = None  # Block object, or None if the tile has no block
