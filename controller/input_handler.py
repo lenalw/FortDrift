@@ -39,3 +39,15 @@ class InputHandler:
                 p[action] = True  # two keys can give the same action (Z and W)
 
         return p
+
+
+# keys to drop a trap behind the car: key -> (player index, trap)
+# X C V and I O P are at the same place on AZERTY and QWERTY keyboards
+TRAP_KEYS = {
+    pygame.K_x: (0, "banana"),
+    pygame.K_c: (0, "bomb"),
+    pygame.K_v: (0, "oil"),
+    pygame.K_i: (1, "banana"),
+    pygame.K_o: (1, "bomb"),
+    pygame.K_p: (1, "oil"),
+}

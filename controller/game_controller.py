@@ -8,8 +8,7 @@ from constants import (
 from model.car import Car
 from model.game_model import GameModel
 from view.game_view import GameView
-from controller.input_handler import InputHandler, PLAYER_1_KEYS, PLAYER_2_KEYS
-
+from controller.input_handler import InputHandler, PLAYER_1_KEYS, PLAYER_2_KEYS, TRAP_KEYS
 
 class GameController:
     """Runs the game loop: reads the keys, updates the model and asks the view to draw it"""
@@ -93,7 +92,8 @@ class GameController:
     def handle_racing_key(self, key: int) -> None:
         """During the race, Esc pauses it and asks the players if they really want to quit,
         Left Ctrl (player 1) and Right Ctrl (player 2) send the car back to its last checkpoint,
-        Space (player 1) and Enter (player 2) use their item"""
+        Space (player 1) and Enter (player 2) use their item,
+        X C V (player 1) and I O P (player 2) drop a trap (see TRAP_KEYS)"""
         if key == pygame.K_ESCAPE:
             self.view.reset_quit_choice()
             # the model only moves the cars in RACING, so the race is frozen while PAUSED
@@ -106,7 +106,9 @@ class GameController:
             self.model.use_item(0)  # player 1 uses its item
         elif key in (pygame.K_RETURN, pygame.K_KP_ENTER):
             self.model.use_item(1)  # player 2 uses its item
-    
+        elif key in TRAP_KEYS:
+            player, trap = TRAP_KEYS[key]
+            self.model.drop_trap(player, trap)
     def handle_pause_key(self, key: int) -> None:
         """Quit confirmation: Left/Right choose Yes or No, Enter confirms, Esc goes back to the race"""
         if key in (pygame.K_LEFT, pygame.K_RIGHT):
