@@ -184,6 +184,7 @@ class GameController:
             # the model removes the actions forbidden by special blocks (ex: no turning)
             player_input = self.model.filter_input(player, handler.get_inputs())
             self.apply_input(car, player_input)
+        self.model.update()
 
     def apply_input(self, car: Car, player_input: dict) -> None:
         """Calls the Car method of each action pressed by the player (see InputHandler.get_inputs)"""
