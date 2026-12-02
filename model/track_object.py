@@ -37,3 +37,37 @@ class BananaPeel(TrackObject):
                 car.speed = car.speed * BANANA_SPEED_KEPT
                 self.is_done = True
                 return  # only one car slips on it
+
+
+
+
+class Bomb(TrackObject):
+    """Bomb: explodes after delay frames, stopping and damaging every car close to it."""
+
+    def __init__(self, x: float, y: float, delay: int):
+        super().__init__(x, y)
+        self.timer = delay  # frames left before the explosion
+        self.explosion_timer = 0  # frames left while the explosion is shown
+
+    def get_name(self) -> str:
+        return "explosion" if self.is_exploding() else "bomb"
+
+    def is_exploding(self) -> bool:
+        return self.explosion_timer > 0
+
+    def update(self, cars):
+        if self.is_exploding():
+            self.explosion_timer -= 1
+            self.is_done = self.explosion_timer == 0
+            return
+        self.timer -= 1
+        if self.timer <= 0:
+            self.explode(cars)
+
+    def explode(self, cars: list) -> None:
+        """Stops and damages the cars in BOMB_RADIUS, unless they are invulnerable."""
+        self.explosion_timer = EXPLOSION_DURATION
+        for car in cars:
+            if self.distance_to(car) < BOMB_RADIUS and not car.is_invincible():
+                car.speed = 0.0
+                car.take_damage(BOMB_DAMAGE)
