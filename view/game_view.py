@@ -5,7 +5,7 @@ from constants import (
     COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER,
     COLOR_HINT, GameState, FONT_PATH, FONT_SIZE, HINT_FONT_SIZE, TERRAIN_TYPES,
     PREVIEW_WIDTH, PREVIEW_HEIGHT, HUD_MARGIN, TIMER_WIDTH, COMPASS_RADIUS, CAR_PREVIEW_HEIGHT, BIG_FONT_SIZE, FLAG_WAVE_MS,
-    FINISH_FLAG_SIZE, MIN_LAPS, MAX_LAPS, FPS, GO_SECONDS, COUNTDOWN_FONT_SIZE, TRACK_OBJECT_SIZE, BOMB_RADIUS
+    FINISH_FLAG_SIZE, MIN_LAPS, MAX_LAPS, FPS, GO_SECONDS, COUNTDOWN_FONT_SIZE, TRACK_OBJECT_SIZE, BOMB_RADIUS, ASSETS_DIR
 )
 from model.car import Car
 from model.game_model import GameModel
@@ -60,6 +60,14 @@ class GameView:
         self.hint_font = pygame.font.Font(FONT_PATH, HINT_FONT_SIZE)
         self.big_font = pygame.font.Font(FONT_PATH, BIG_FONT_SIZE)
         self.countdown_font = pygame.font.Font(FONT_PATH, COUNTDOWN_FONT_SIZE)
+
+        # countdown sounds: one file with the whole countdown if there is one,
+        # otherwise a beep for 3, 2, 1 and a higher one for GO!
+        self.countdown_track = self._load_sound("countdown.mp3")
+        self.beep_sound = self._load_sound("countdown_beep.wav")
+        self.go_sound = self._load_sound("countdown_go.wav")
+        self.last_countdown_number = None  # number that already beeped, so each number beeps once
+
         self.small_font = pygame.font.Font(FONT_PATH, SMALL_FONT_SIZE)
         self.assets = AssetManager()
         self.circuit_renderer = CircuitRenderer(self.assets)
@@ -93,16 +101,13 @@ class GameView:
             image = self.assets.get(f"items/{name}")
             if image is not None:
                 self.item_images[name] = pygame.transform.scale(image, (TRACK_OBJECT_SIZE, TRACK_OBJECT_SIZE))
-        
         oil = self.assets.get("blocks/oil")
         if oil is not None:
             self.item_images["oil"] = pygame.transform.scale(oil, (TRACK_OBJECT_SIZE, TRACK_OBJECT_SIZE))
         self.explosion_image = self.assets.get("items/fire")
-        
-        
         if self.explosion_image is not None:
             self.explosion_image = pygame.transform.scale(self.explosion_image, (2 * BOMB_RADIUS, 2 * BOMB_RADIUS))
-        
+
         self.skid_marks = SkidMarks()   # skid marks: fading tire marks while drifting
 
         #end screen: 2 images of the green flag, shown one after the other so it waves
@@ -138,6 +143,11 @@ class GameView:
             self._draw_racing(model)
             if model.race_frames < GO_SECONDS * FPS:
                 self._draw_big_center_text("GO!", COLOR_PANEL_BORDER)
+                if self.last_countdown_number is not None:
+                    # first frame after the countdown: GO! sound, only once (already in the whole track)
+                    if self.countdown_track is None:
+                        self._play(self.go_sound)
+                    self.last_countdown_number = None
 
         elif model.state == GameState.PAUSED:
             # the frozen race stays visible behind the window
@@ -151,7 +161,16 @@ class GameView:
 
         elif model.state == GameState.COUNTDOWN:
             self._draw_racing(model)
-            self._draw_big_center_text(str(model.get_countdown_number()), COLOR_ACCENT)
+            number = model.get_countdown_number()
+            self._draw_big_center_text(str(number), COLOR_ACCENT)
+            if number != self.last_countdown_number:
+                if self.countdown_track is not None:
+                    # the whole countdown is one track: play it once, when the first number appears
+                    if self.last_countdown_number is None:
+                        self._play(self.countdown_track)
+                else:
+                    self._play(self.beep_sound)  # a new number appears: one beep
+                self.last_countdown_number = number
 
         elif model.state == GameState.FINISHED:
             # same idea as the pause: the end of the race stays visible behind the results
@@ -175,7 +194,6 @@ class GameView:
                 label, False, COLOR_ACCENT if i == 0 else COLOR_TEXT)
             self.screen.blit(text_surf, text_surf.get_rect(center=rect.center))
 
-
     def _draw_racing(self, model: GameModel) -> None:
         """Draws the race: the HUD band at the top, and under it the circuit with the cars on top of it"""
         if model.circuit is None:
@@ -191,7 +209,6 @@ class GameView:
         self.screen.blit(self.track_surface, (0, HUD_HEIGHT))
 
         self.hud.draw(self.screen, model.cars, [player.name for player in model.players], model.race, model.race_frames)
-
 
     def change_theme(self, direction: int) -> None:
         """Selects the next (+1) or previous (-1) theme, looping at the ends"""
@@ -230,18 +247,17 @@ class GameView:
         for car in cars :
             self.cars.append(CarSprite(self.assets, car))
 
-    
     def _draw_theme_choice(self, model: GameModel) -> None:
         """Draws the theme menu: one tile of each terrain with the selected theme, and its name"""
         cx = WINDOW_WIDTH // 2
-        
+
         self._draw_title("Theme choice")
 
         current_theme = self.themes[self.theme_index]
-    
-        if current_theme is None : 
+
+        if current_theme is None :
             name = "Colors"
-        else : 
+        else :
             name = current_theme.name
 
         # the theme's tiles, in one centered row
@@ -267,7 +283,6 @@ class GameView:
 
         self._draw_hint("Left/Right : change   ·   Enter : confirm   ·   Esc : back")
 
-  
     def _draw_circuit_choice(self, model: GameModel) -> None:
         """Draws the circuit menu: a preview of the selected circuit, its name and the number of laps"""
         cx = WINDOW_WIDTH // 2
@@ -287,7 +302,7 @@ class GameView:
             pygame.draw.rect(self.screen, COLOR_PANEL, rect, border_radius=8)
             no_preview = self.hint_font.render("No preview", False, COLOR_HINT)
             self.screen.blit(no_preview, no_preview.get_rect(center=rect.center))
-            
+
         pygame.draw.rect(self.screen, COLOR_PANEL_BORDER, rect, 2, border_radius=8)
 
         circuit_name = self.font.render(f"<   Circuit : {current_circuit}   >", False, COLOR_ACCENT)
@@ -296,8 +311,6 @@ class GameView:
         self._draw_laps_choice(model.nb_laps, cx, 580)
 
         self._draw_hint("Left/Right : change circuit   ·   Up/Down : laps   ·   Enter : confirm   ·   Esc : back")
-
-        
 
     def _draw_laps_choice(self, nb_laps: int, cx: int, cy: int) -> None:
         """Draws the number of laps in a box, with an up arrow and a down arrow around the number.
@@ -421,7 +434,7 @@ class GameView:
             button.center = (x, cy + 50)
 
             selected = is_yes == self.quit_yes
-            
+
             #in this window the selected button is pink and the other one blue
             border_color = COLOR_PANEL_BORDER if selected else COLOR_ACCENT
             pygame.draw.rect(self.screen, COLOR_PANEL, button, border_radius=8)
@@ -430,8 +443,7 @@ class GameView:
             self.screen.blit(text, text.get_rect(center=button.center))
 
         self._draw_hint("Left/Right : choose   ·   Enter : confirm   ·   Esc : back to the race")
-    
-    
+
     def _draw_track_objects(self, model: GameModel) -> None:
         """Draws the bananas and bombs dropped by the items, and the explosions"""
         for track_object in model.track_objects:
@@ -442,8 +454,7 @@ class GameView:
                 image = self.item_images.get(name)
             if image is not None:
                 self.track_surface.blit(image, image.get_rect(center=(track_object.x, track_object.y)))
-   
-   
+
     def _draw_rules(self, model: GameModel) -> None:
         """Draws the rules of the race and the controls of each player, over the race"""
         cx = WINDOW_WIDTH // 2
@@ -616,6 +627,23 @@ class GameView:
             caption = self.small_font.render(action, False, COLOR_HINT)
             self.screen.blit(caption, caption.get_rect(midtop=(rect.centerx, rect.bottom + 2)))
 
+    @staticmethod
+    def _load_sound(file_name: str) -> pygame.mixer.Sound | None:
+        """Loads assets/sounds/<file_name>, or returns None if there is no file or no sound card"""
+        path = ASSETS_DIR / "sounds" / file_name
+        if not path.exists():
+            return None
+        try:
+            return pygame.mixer.Sound(str(path))
+        except pygame.error:
+            return None  # no sound card, or a file pygame can't read
+
+    @staticmethod
+    def _play(sound: pygame.mixer.Sound | None) -> None:
+        """Plays a sound if it could be loaded (the game also works without sound)"""
+        if sound is not None:
+            sound.play()
+
     def _draw_big_center_text(self, text: str, color: tuple[int, int, int]) -> None:
         """Draws a big text in the middle of the screen with a dark outline (countdown, GO!)"""
         center = (WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2)
@@ -756,7 +784,7 @@ class GameView:
     def _draw_title(self, text: str) -> None:
         """Draws the title of a screen, centered at the top"""
         cx = WINDOW_WIDTH // 2
-                         
+
         title_surf = self.font.render(
             text, False, COLOR_ACCENT)
         self.screen.blit(title_surf, title_surf.get_rect(center=(cx, 160)))
