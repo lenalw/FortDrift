@@ -11,7 +11,7 @@ TILE_SIZE = 64
 GRID_COLS = 16
 GRID_ROWS = 12
 
-HUD_HEIGHT = 80 #band above the circuit during the race (names, laps, speed)
+HUD_HEIGHT = 100 #band above the circuit during the race (names, laps, speed)
 WINDOW_WIDTH = 1024
 # the circuit (12 rows of 64 px) plus the HUD band, so the HUD never hides the track
 WINDOW_HEIGHT = GRID_ROWS * TILE_SIZE + HUD_HEIGHT
@@ -89,7 +89,9 @@ SMALL_ICON_SIZE = 24 # flags and lap icon: 16 px pixel art images shown a bit bi
 ICON_GAP = 4 # pixels between two checkpoint flags
 CHECKPOINT_AREA = 100 # width available for the flags, before the compass
 FLAG_WAVE_MS = 300 # time between the two images of a waving flag, in milliseconds
-
+NB_HEARTS = 5 # the HP are shown as hearts: MAX_HEALTH / NB_HEARTS HP per heart
+HEART_SIZE = 18 # 16 px pixel art heart shown a bit bigger
+ITEM_ICON_SIZE = 22 # image of the item held by the player, in the HUD
 # --- end screen ---
 FINISH_FLAG_SIZE = 64 # waving flags on each side of the title (16 px images x 4)
 TIMER_WIDTH = 100 # width of the middle of the band, between the 2 player panels, for the race time
