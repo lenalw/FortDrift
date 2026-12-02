@@ -181,7 +181,11 @@ class Car:
         self.vy -= impulse / self.mass * ny
         other.vx += impulse / other.mass * nx
         other.vy += impulse / other.mass * ny
-
+        # both cars are damaged by the hit
+        self.take_damage(impulse * CAR_HIT_DAMAGE)
+        other.take_damage(impulse * CAR_HIT_DAMAGE)
+    
+    
     def push(self, dx: float, dy: float, terrain_at) -> None:
         """Moves the car by (dx, dy) unless that would put it inside solid terrain."""
         if not terrain_at(self.x + dx, self.y + dy).is_solid:
