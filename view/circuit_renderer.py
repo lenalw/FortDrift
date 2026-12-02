@@ -25,22 +25,46 @@ class CircuitRenderer:
         self.checkpoint_overlay = pygame.Surface((TILE_SIZE, TILE_SIZE), pygame.SRCALPHA)
         self.checkpoint_overlay.fill(BLOCK_COLORS["checkpoint"])
 
+        #the circuit does not change during a race: it is drawn once on this surface, then only pasted each frame
+        #(and the random tile images stay the same instead of changing every frame)
+        self.background = None
+        self.background_circuit = None #circuit and theme used to draw self.background
+        self.background_theme = None
+
     def draw(self, screen: pygame.Surface, circuit: Circuit) -> None:
-        """Draws every tile of the circuit, with its theme image or its terrain color, and its block if there is one"""
+        """Draws the circuit, the background is drawn again only if the circuit or the theme changed"""
+        if circuit is not self.background_circuit or self.theme is not self.background_theme:
+            self._build_background(circuit)
+        screen.blit(self.background, (0, 0))
+
+    def _build_background(self, circuit: Circuit) -> None:
+        """Draws every tile of the circuit (theme image or terrain color), the theme decor and the blocks on self.background"""
+        self.background = pygame.Surface((circuit.pixel_width(), circuit.pixel_height()))
         for row_idx, row in enumerate(circuit.grid):
             for col_idx, tile in enumerate(row):
-                x = col_idx * TILE_SIZE
-                y = row_idx * TILE_SIZE
+                self.draw_terrain(self.background, tile.terrain, col_idx * TILE_SIZE, row_idx * TILE_SIZE, True)
 
-                self.draw_terrain(screen, tile.terrain, x, y)
+        # decor after the tiles (ex: buildings over several tiles) and before the blocks so it never hides them
+        if self.theme is not None:
+            self.theme.draw_decor(self.background, circuit)
+
+        for row_idx, row in enumerate(circuit.grid):
+            for col_idx, tile in enumerate(row):
                 if tile.block is not None:
-                    self._draw_block(screen, tile.block.get_name(), x, y)
+                    self._draw_block(self.background, tile.block.get_name(), col_idx * TILE_SIZE, row_idx * TILE_SIZE)
 
-    def draw_terrain(self, screen: pygame.Surface, terrain: str, x: int, y: int) -> None:
-        """Draws one terrain tile with the theme image or the terrain color"""
+        self.background_circuit = circuit
+        self.background_theme = self.theme
+
+    def draw_terrain(self, screen: pygame.Surface, terrain: str, x: int, y: int, random_image: bool = False) -> None:
+        """Draws one terrain tile with the theme image or the terrain color
+        random_image: True to use one of the theme's images for this terrain, False for its main image (menu)"""
         image = None
         if self.theme is not None:
-            image = self.theme.get_tile_image(terrain)
+            if random_image:
+                image = self.theme.get_random_tile_image(terrain)
+            else:
+                image = self.theme.get_tile_image(terrain)
 
         if image is not None:
             screen.blit(image, (x, y))
