@@ -3,7 +3,8 @@ import math
 from constants import (
     CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE, CAR_BRAKE, CAR_MAX_REVERSE,CAR_TURN_SPEED,
     CAR_MAX_SPEED, CAR_REVERSE_ACCELERATION,CAR_COLLISION_RADIUS, WALL_BOUNCE, CAR_AIR_DRAG, HANDBRAKE_GRIP,
-    CARS_BOUNCE, MIN_TURN_SPEED, FULL_TURN_SPEED
+    CARS_BOUNCE, MIN_TURN_SPEED, FULL_TURN_SPEED, MAX_HEALTH, MIN_SPEED_FACTOR, WALL_DAMAGE,
+    CAR_HIT_DAMAGE, MIN_HIT_SPEED
 )
 
 from model.terrain import Terrain, get_terrain # need to import for car physics in controller 
@@ -34,7 +35,9 @@ class Car:
         # self.sprite = self.build_sprite()
         self.slip: float = 0.0   # sideways speed / grip limit: above 1 the tires slide
         self.is_braking: bool = False   # set by brake(), used once by update() -> implementing drifting with brake applied
-
+        self.health: float = MAX_HEALTH   # HP: lost when hitting walls, cars or obstacles
+   
+   
     def get_forward_vector(self) -> tuple[float, float]: # the unit vector pointing along the car's heading, in screen coordinates
         rad = math.radians(self.angle)
         return math.cos(rad), -math.sin(rad)   # minus because screen y points down
@@ -60,7 +63,17 @@ class Car:
     @speed.setter # Setting car.speed points the whole velocity along the heading (no sliding)
     def speed(self, value: float) -> None:
         self.set_velocity(value, 0.0)
+    
+    
+    def take_damage(self, amount: float) -> None:
+        """Removes HP from the car, never below 0."""
+        self.health = max(self.health - amount, 0.0)
 
+    def repair(self) -> None:
+        """Gives the car all its HP back."""
+        self.health = MAX_HEALTH
+    
+    
     def accelerate(self) -> None: # Engine pushes the car forward, up to its top speed
         forward = min(self.get_forward_speed() + self.acceleration * self.terrain.traction, CAR_MAX_SPEED)
         self.set_velocity(forward, self.get_sideways_speed())
