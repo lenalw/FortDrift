@@ -33,7 +33,9 @@ class Car:
         self.slip: float = 0.0   # sideways speed / grip limit: above 1 the tires slide
         self.is_braking: bool = False   # set by brake(), used once by update() for the handbrake drift
         self.health: float = MAX_HEALTH   # HP: lost when hitting walls, cars or obstacles
-
+        self.invincible_frames: int = 0   # frames left of the star: no damage while > 0
+    
+    
     def get_forward_vector(self) -> tuple[float, float]:
         """Unit vector pointing along the car's heading, in screen coordinates."""
         rad = math.radians(self.angle)
@@ -66,9 +68,14 @@ class Car:
         self.set_velocity(value, 0.0)
 
     def take_damage(self, amount: float) -> None:
-        """Removes HP from the car, never below 0."""
+        """Removes HP from the car, never below 0. An invulnerable car (star) takes no damage."""
+        if self.is_invincible():
+            return
         self.health = max(self.health - amount, 0.0)
 
+    def is_invincible(self) -> bool:
+        """Returns True while the star item is active."""
+        return self.invincible_frames > 0
     def hit_wall(self, speed: float) -> None:
         """Damages the car when it hits a wall at this speed (no damage for a soft touch)."""
         self.take_damage(max(abs(speed) - MIN_HIT_SPEED, 0.0) * WALL_DAMAGE)
