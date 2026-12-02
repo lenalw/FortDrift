@@ -50,6 +50,10 @@ class Hud:
             # multiplying the colors by 70/255 darkens the heart but keeps its transparent background
             self.empty_heart.fill((70, 70, 70), special_flags=pygame.BLEND_RGB_MULT)
     
+        # image of each item, shown in the panel of the player who holds it
+        self.item_icons = dict()
+        for name in ("mushroom", "banana", "bomb", "star", "rocket"):
+            self.item_icons[name] = self._load_small_icon(f"items/{name}", ITEM_ICON_SIZE)
     
     def draw(self, screen: pygame.Surface, cars: list[Car], player_names: list[str], race: Race, race_frames: int) -> None:
         """Draws the band: player 1 on the left, the race time in the middle, player 2 on the right (like on the keyboard)"""
@@ -109,6 +113,9 @@ class Hud:
 
         # 3rd line of the panel, under the name and the lap: hearts, then the item
         self._draw_hearts(screen, car, panel.x + 60, panel.bottom - HEART_SIZE - 6)
+        self._draw_item(screen, race, player, panel.x + 220, panel.bottom - ITEM_ICON_SIZE - 4)
+    
+    
     def _draw_speed(self, screen: pygame.Surface, car: Car, x: int, top: int, bottom: int) -> None:
         """Draws the speed in km/h and a bar under it, full at CAR_MAX_SPEED"""
         speed = car.get_forward_speed()
@@ -218,6 +225,17 @@ class Hud:
             if fill > 0:
                 # only the left part of the full heart is drawn over the empty one
                 screen.blit(self.heart, (heart_x, y), area=(0, 0, round(HEART_SIZE * fill), HEART_SIZE))
+   
+    def _draw_item(self, screen: pygame.Surface, race: Race, player: int, x: int, y: int) -> None:
+        """Draws "Item:" and the image of the item held by the player (nothing if no item)"""
+        label = self.small_font.render("Item:", False, COLOR_HINT)
+        screen.blit(label, (x, y))
+        item = race.items[player]
+        if item is not None:
+            icon = self.item_icons.get(item.get_name())
+            if icon is not None:
+                screen.blit(icon, (x + label.get_width() + ICON_GAP, y))
+   
     #helper functions
    
    
