@@ -47,7 +47,7 @@ class GameView:
 
         self.cars = []
 
-        # circuit name -> preview image already scaled, so we scale each image only once
+        # "<theme folder>/<circuit name>" -> preview image already scaled, so we scale each image only once
         self.previews = dict()
         # car design -> car image already scaled for the car menu, same idea as self.previews // cache - faster retrieval ~~ same principal as self.previews
         self.car_images = dict()
@@ -472,15 +472,21 @@ class GameView:
 
     #helper functions
     def _get_preview(self, circuit_name: str) -> pygame.Surface | None:
-        """Returns the preview image of the circuit scaled to the preview size, or None if there is no
-        assets/previews/<circuit_name>.png. The scaled image is kept in self.previews for the next frames"""
-        if circuit_name not in self.previews:
-            image = self.assets.get(f"previews/{circuit_name}")
+        """Returns the preview image of the circuit with the chosen theme, scaled to the preview size, or None if there is no
+        assets/circuits/<theme folder>/<circuit_name>.png ("colors" folder when no theme). The scaled image is kept in self.previews"""
+        current_theme = self.themes[self.theme_index]
+        if current_theme is None:
+            folder = "colors"
+        else:
+            folder = current_theme.folder
+        key = f"{folder}/{circuit_name}" #the theme is in the key, else we would keep the preview of the first theme
+        if key not in self.previews:
+            image = self.assets.get(f"circuits/{key}")
             if image is not None:
                 image = pygame.transform.smoothscale(image, (PREVIEW_WIDTH, PREVIEW_HEIGHT))
             # None is stored too, so we don't search a missing image again every frame
-            self.previews[circuit_name] = image
-        return self.previews[circuit_name]
+            self.previews[key] = image
+        return self.previews[key]
 
     def _get_car_image(self, design: str) -> pygame.Surface | None:
         """Returns the image of the car design scaled for the car menu, or None if there is no

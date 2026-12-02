@@ -61,6 +61,8 @@ python -m unittest discover -s tests -v
 
 circuits/test_track.txt was generated with AI, only to avoid typing the grid letter by letter
 
+circuits/serpentine.txt, circuits/figure_eight.txt and circuits/ice_bridge.txt were generated with AI: I described the circuits I wanted, and AI wrote the grids and checked with a script that the fastest legal lap is the intended one (no shortcut by turning back)
+
 `load_car_catalogue` (model/game_model.py): AI added the return type, fixed the `iterdir()` call and improved the docstring
 
 view/: AI added the type hints of the functions, because it is repetitive and takes time.
