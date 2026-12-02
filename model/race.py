@@ -1,5 +1,5 @@
 from constants import TILE_SIZE
-
+from model.item import Item, random_item
 
 class Race:
     """Keeps track of the race: checkpoints crossed, laps, winner,
@@ -22,7 +22,8 @@ class Race:
         self.current_tiles = [None] * nb_players
         # one set per player: actions forbidden by special blocks, ex: {"left", "right"}
         self.blocked_actions = [set() for _ in range(nb_players)]
-
+        # item held by each player, None if they have no item
+        self.items: list[Item | None] = [None] * nb_players
     @staticmethod
     def tile_center(tile) -> tuple[float, float]:
         """Returns the pixel position of the center of a tile."""
@@ -73,7 +74,16 @@ class Race:
         """Returns True if a special block forbids this action to the player."""
         return action in self.blocked_actions[player]
 
-    
+    def give_random_item(self, player: int) -> None:
+        """Gives a random item to the player, only if they don't already hold one."""
+        if self.items[player] is None:
+            self.items[player] = random_item()
+
+    def take_item(self, player: int) -> Item | None:
+        """Removes the item of the player and returns it (None if they had no item)."""
+        item = self.items[player]
+        self.items[player] = None
+        return item
     def is_finished(self) -> bool:
         """Returns True once a player has won."""
         return self.winner is not None
