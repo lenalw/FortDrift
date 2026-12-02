@@ -1,5 +1,5 @@
 import pygame
-from constants import CAR_HEIGHT, CAR_WIDTH
+from constants import CAR_HEIGHT, CAR_WIDTH, STAR_BLINK_MS
 from model.car import Car
 from view.asset_manager import AssetManager
 
@@ -29,6 +29,10 @@ class CarSprite:
         turned = pygame.transform.rotate(self.image, angle)
         # the rotated img is bigger than the original so center it on the car position
         new_pos = turned.get_rect(center = (x, y))
+        if self.car.is_invincible():
+            # star: a blinking golden circle around the car
+            if (pygame.time.get_ticks() // STAR_BLINK_MS) % 2 == 0:
+                pygame.draw.circle(screen, (255, 220, 0), (int(x), int(y)), CAR_HEIGHT // 2 + 4, 4)
         screen.blit(turned, new_pos)
 
 
