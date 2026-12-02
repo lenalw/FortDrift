@@ -64,3 +64,38 @@ class BombItem(Item):
     def use(self, player, game):
         x, y = behind(game.cars[player], DROP_DISTANCE)
         game.track_objects.append(Bomb(x, y, BOMB_DELAY))
+
+
+class Star(Item):
+    """Star: the car is invulnerable for 10 seconds (no damage, no banana, no bomb)."""
+
+    rarity = "epic"
+
+    def get_name(self) -> str:
+        return "star"
+
+    def use(self, player, game):
+        game.cars[player].invincible_frames = STAR_DURATION
+
+
+class BlueShell(Item):
+    """Blue shell (a rocket in our game): drops a bomb right on the opponent."""
+
+    rarity = "legendary"
+
+    def get_name(self) -> str:
+        return "rocket"
+
+    def use(self, player, game):
+        opponent = game.cars[1 - player]  # 2 players: the other one is 1 - player
+        game.track_objects.append(Bomb(opponent.x, opponent.y, SHELL_BOMB_DELAY))
+
+
+ITEM_CLASSES: list[type[Item]] = [Mushroom, Banana, BombItem, Star, BlueShell]
+
+
+def random_item() -> Item:
+    """Returns a new random item: common items come out often, legendary ones rarely."""
+    weights = [RARITY_WEIGHTS[item_class.rarity] for item_class in ITEM_CLASSES]
+    item_class = random.choices(ITEM_CLASSES, weights=weights)[0]
+    return item_class()
