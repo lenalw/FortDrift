@@ -133,6 +133,29 @@ THEME_TILES = {
     },
 }
 
+# objects (transparent background) drawn over the ground: theme folder -> terrain -> image names in decor/<theme>/
+# each tile of this terrain gets one of them, at a random place inside the tile (None = no object on this tile)
+# the first name must be a real object: it is the one shown in the theme menu
+# only on solid terrains (W, T) so the player never drives "through" a tree or a rock
+THEME_OBJECTS = {
+    "forest": {
+        #W (edge of the map): about 1 tile out of 2 gets a tree, so the forest is not a wall of trees
+        "wall": ["tree_dark_48", "tree_48", "tree_big_60", "tree_dark_48", None, None, None, None],
+        #T (next to the track): always an object (no None), else it looks like the grass we can drive on
+        "tree": ["bush", "bush_flowers", "tree_48", "bush", "bush_flowers", "rock"],
+    },
+    "city": {
+        "tree": ["tree_48", "tree_48", "tree_48", "bush", "bush_flowers", "bush_flowers", "lamp_post", "bench_h"],
+    },
+    "desert": {
+        #a desert is mostly sand: about 1 tile out of 6 gets a cactus or a palm
+        "wall": ["cactus_saguaro", "palm_tree", None, None, None, None, None, None, None, None, None, None],
+        #T (next to the track): always an object, else it looks like the sand we can drive on
+        "tree": ["cactus_barrel_cluster", "cactus_small", "palm_tree_small", "cactus_small"],
+    },
+}
+PIXEL_SCALE = TILE_SIZE // 32 #the images are drawn for 32 px tiles, so x2 with our 64 px tiles
+
 # --- terrain letters ---
 LETTER_TO_TERRAIN = {"R": "road", "G": "grass", "D": "dirt", "I": "ice", "V": "void", "W": "wall", "T": "tree", "~": "water"}
 

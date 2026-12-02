@@ -5,13 +5,13 @@ from view.theme import Theme
 
 
 class DesertTheme(Theme):
-    """Desert theme: its tile images are listed in THEME_TILES["desert"] (assets/tiles/desert/)"""
+    """Desert theme: mostly sand, with a few palms and cactus (THEME_TILES and THEME_OBJECTS["desert"])"""
 
     def __init__(self, assets: AssetManager) -> None:
-        """Loads the desert tile images"""
+        """Loads the desert images"""
         super().__init__(assets, "desert")
         self.name = "Desert"
 
     def draw_decor(self, screen: pygame.Surface, circuit: Circuit) -> None:
-        """Nothing more to draw: the rocks, palms and cactus are already tile images"""
-        pass
+        """Draws the objects of the theme (THEME_OBJECTS["desert"]) on the obstacles"""
+        self._draw_objects(screen, circuit)

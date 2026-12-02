@@ -193,7 +193,15 @@ class GameView:
         row_width = nb_tiles * TILE_SIZE + (nb_tiles - 1) * gap
         x = cx - row_width // 2  # to center: middle of the window - half of the row
         for i, terrain in enumerate(TERRAIN_TYPES):
-            self.circuit_renderer.draw_terrain(self.screen, terrain, x + i * (TILE_SIZE + gap), y)
+            tile_x = x + i * (TILE_SIZE + gap)
+            self.circuit_renderer.draw_terrain(self.screen, terrain, tile_x, y)
+            #the object of this terrain on top of its ground (ex: a tree on a forest wall), centered on the tile
+            if current_theme is not None:
+                obj = current_theme.get_object_image(terrain)
+                if obj is not None:
+                    self.screen.blit(obj, obj.get_rect(center=(tile_x + TILE_SIZE // 2, y + TILE_SIZE // 2)))
+            #outline so the dark tiles (void) can still be seen on the dark background
+            pygame.draw.rect(self.screen, COLOR_HINT, (tile_x, y, TILE_SIZE, TILE_SIZE), 2)
 
         theme_name = self.font.render(f"<   Theme : {name}   >", False, COLOR_ACCENT)
         self.screen.blit(theme_name, theme_name.get_rect(center=(cx, 500)))
