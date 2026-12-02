@@ -143,10 +143,21 @@ class Repair(Block):
     def on_car_enter(self, player, car, tile, race):
         car.repair()
 
+
+class ItemBlock(Block):
+    """Item block: gives a random item to the player, if they don't already have one."""
+
+    def get_name(self) -> str:
+        return "item"
+
+    def on_car_enter(self, player, car, tile, race):
+        race.give_random_item(player)
+
+
 # name in the circuit file -> class to build (used by create_block)
 SPECIAL_BLOCKS = {"steering_lock": SteeringLock, "brake_lock": BrakeLock,
                   "engine_off": EngineOff, "reset": Reset,
-                  "barrel": Barrel, "oil": Oil, "repair": Repair}
+                  "barrel": Barrel, "oil": Oil, "repair": Repair, "item": ItemBlock}
 
 def create_block(name: str) -> Block:
     """Builds the Block object matching a block name of LETTER_TO_BLOCK."""

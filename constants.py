@@ -201,7 +201,7 @@ LETTER_TO_TERRAIN = {"R": "road", "G": "grass", "D": "dirt", "I": "ice", "V": "v
 
 LETTER_TO_BLOCK = {"C": "checkpoint", "F": "finish", "B": "boost", "1": "start_1", "2": "start_2",
                    "S": "steering_lock", "K": "brake_lock", "E": "engine_off", "X": "reset",
-                   "O": "barrel", "L": "oil", "H": "repair"}
+                   "O": "barrel", "L": "oil", "H": "repair", "?": "item"}
 # --- Colors blocks (used when there is no image in assets/blocks/) ---
 BLOCK_COLORS = {
     "checkpoint": (0, 180, 255, 90), #4th value = transparency (0-255)
