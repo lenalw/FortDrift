@@ -170,8 +170,8 @@ CITY_BUILDING_GROUND = "sidewalk_1" #in tiles/city/, drawn under a building so i
 # --- terrain letters ---
 LETTER_TO_TERRAIN = {"R": "road", "G": "grass", "D": "dirt", "I": "ice", "V": "void", "W": "wall", "T": "tree", "~": "water"}
 
-LETTER_TO_BLOCK = {"C": "checkpoint", "F": "finish", "B": "boost", "1": "start_1", "2": "start_2"}
-
+LETTER_TO_BLOCK = {"C": "checkpoint", "F": "finish", "B": "boost", "1": "start_1", "2": "start_2",
+                   "S": "steering_lock", "K": "brake_lock", "E": "engine_off", "X": "reset"}
 
 # --- Colors blocks (used when there is no image in assets/blocks/) ---
 BLOCK_COLORS = {
