@@ -47,17 +47,17 @@ class GameController:
         state = self.model.state
         if state == GameState.MENU:
             self.handle_menu_key(key)
-        
+
         elif state == GameState.THEME:
             self.handle_theme_key(key)
-        
+
         elif state == GameState.CIRCUIT:
             self.handle_circuit_key(key)
-        
+
         elif state == GameState.CAR:
             # the whole event, because typing a name needs the character (event.unicode)
             self.handle_car_key(event)
-                                
+
         elif state == GameState.RACING:
             self.handle_racing_key(key)
 
@@ -68,11 +68,16 @@ class GameController:
             self.handle_finished_key(key)
 
     def handle_racing_key(self, key: int) -> None:
-        """During the race, Esc pauses it and asks the players if they really want to quit"""
+        """During the race, Esc pauses it and asks the players if they really want to quit,
+        R (player 1) and Right Ctrl (player 2) send the car back to its last checkpoint"""
         if key == pygame.K_ESCAPE:
             self.view.reset_quit_choice()
             # the model only moves the cars in RACING, so the race is frozen while PAUSED
             self.model.state = GameState.PAUSED
+        elif key == pygame.K_r:
+            self.model.respawn_player(0)  # player 1 goes back to its last checkpoint
+        elif key == pygame.K_RCTRL:
+            self.model.respawn_player(1)  # player 2 goes back to its last checkpoint
 
     def handle_pause_key(self, key: int) -> None:
         """Quit confirmation: Left/Right choose Yes or No, Enter confirms, Esc goes back to the race"""
@@ -87,7 +92,7 @@ class GameController:
                 self.model.state = GameState.MENU
             else:
                 self.model.state = GameState.RACING
-    
+
     def handle_finished_key(self, key: int) -> None:
         """End screen: Enter goes back to the main menu, for a new race with new players"""
         if key == pygame.K_RETURN:
@@ -110,7 +115,7 @@ class GameController:
 
         elif key == pygame.K_ESCAPE:
             self.model.state = GameState.MENU
-            
+
         elif key == pygame.K_RETURN:
             self.model.state = GameState.CIRCUIT
 
