@@ -14,6 +14,7 @@ from view.circuit_renderer import CircuitRenderer
 from view.car_view import CarSprite
 from view.forest_theme import ForestTheme
 from view.city_theme import CityTheme
+from view.desert_theme import DesertTheme
 from view.theme import Theme
 from view.hud import Hud, format_time
 from view.skid_marks import SkidMarks   # ~~ Sabby : skid marks, fading tire marks while drifting (test feature, see view/skid_marks.py)
@@ -30,7 +31,7 @@ class GameView:
         self.assets = AssetManager()
         self.circuit_renderer = CircuitRenderer(self.assets)
 
-        self.themes = [None, ForestTheme(self.assets), CityTheme(self.assets)]
+        self.themes = [None, ForestTheme(self.assets), CityTheme(self.assets), DesertTheme(self.assets)]
         self.theme_index = 0 #None default, will be chosen by the user
 
         #rows of the car menu, from top to bottom: (player index, what the row changes)

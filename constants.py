@@ -88,6 +88,51 @@ TIMER_WIDTH = 100 # width of the middle of the band, between the 2 player panels
 TERRAIN_TYPES = {"road": (80, 80, 90), "grass": (60, 140, 60), "dirt": (120, 85, 50), "ice": (185, 225, 245), "void": (0, 0, 0), "wall": (40, 40, 40), "tree" : (60, 200, 60), "water" : (40, 40, 140)}
 
 
+# --- Images of each theme ---
+# each theme has its own folders: assets/tiles/<theme>/ for the ground, assets/decor/<theme>/ for the objects
+# ground: theme folder -> terrain -> image names in tiles/<theme>/, each tile of this terrain gets one of them
+# an image written several times comes out more often (ex: plain grass more often than flowers)
+# a terrain with no image (empty list) is drawn with its color of TERRAIN_TYPES
+ASPHALT = ["asphalt_1", "asphalt_1", "asphalt_2", "asphalt_3"]
+GRASS = ["grass_1", "grass_2", "grass_3"]
+SAND = ["sand_1", "sand_2"]
+ICE = ["ice", "ice", "ice_cracked"]
+WATER = [] #no image: plain dark blue square (color of TERRAIN_TYPES)
+
+THEME_TILES = {
+    "forest": {
+        "road": ASPHALT,
+        "grass": GRASS + GRASS + ["grass_flowers_1", "grass_flowers_2", "grass_tall"],
+        "dirt": SAND,
+        "ice": ICE,
+        "void": [], #no image: black square, a hole where the car falls
+        "water": WATER,
+        "wall": GRASS, #ground under the trees of THEME_OBJECTS
+        "tree": GRASS,
+    },
+    "city": {
+        "road": ASPHALT + ["manhole"],
+        "grass": GRASS,
+        "dirt": SAND,
+        "ice": ICE,
+        "void": [], #no image: black square, a hole where the car falls
+        "water": WATER,
+        # W = roofs, the big buildings of CITY_BUILDINGS are put on top by CityTheme
+        "wall": ["roof_gray", "roof_gray", "roof_gray", "roof_gray", "roof_red"],
+        "tree": GRASS, #T = park
+    },
+    "desert": {
+        "road": ASPHALT,
+        "grass": SAND,
+        "dirt": ["dirt"],
+        "ice": ICE,
+        "void": [], #no image: black square, a hole where the car falls
+        "water": WATER,
+        "wall": SAND, #ground under the cactus and palms of THEME_OBJECTS
+        "tree": SAND,
+    },
+}
+
 # --- terrain letters ---
 LETTER_TO_TERRAIN = {"R": "road", "G": "grass", "D": "dirt", "I": "ice", "V": "void", "W": "wall", "T": "tree", "~": "water"}
 
