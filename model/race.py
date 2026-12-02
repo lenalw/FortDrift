@@ -20,6 +20,8 @@ class Race:
         self.respawn_points = [self.tile_center(tile) for tile in start_tiles]
         # tile under each car at the previous frame, to trigger a block only when entering it
         self.current_tiles = [None] * nb_players
+        # one set per player: actions forbidden by special blocks, ex: {"left", "right"}
+        self.blocked_actions = [set() for _ in range(nb_players)]
 
     @staticmethod
     def tile_center(tile) -> tuple[float, float]:
@@ -57,6 +59,20 @@ class Race:
         car.speed = 0.0
         self.current_tiles[player] = None  # so the tile is "entered" again
 
+
+    def block_actions(self, player: int, actions: set[str]) -> None:
+        """Forbids some actions to a player until the next checkpoint or reset block."""
+        self.blocked_actions[player] |= actions  # |= adds the new actions to the set
+
+    def clear_effects(self, player: int) -> None:
+        """Removes every special block effect of a player."""
+        self.blocked_actions[player].clear()
+
+    def is_blocked(self, player: int, action: str) -> bool:
+        """Returns True if a special block forbids this action to the player."""
+        return action in self.blocked_actions[player]
+
+    
     def is_finished(self) -> bool:
         """Returns True once a player has won."""
         return self.winner is not None
