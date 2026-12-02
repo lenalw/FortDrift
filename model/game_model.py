@@ -1,11 +1,13 @@
 import math
-from constants import GameState, CIRCUITS_DIR, ASSETS_DIR, MIN_LAPS, MAX_LAPS, DEFAULT_LAPS, FPS, COUNTDOWN_SECONDS
+from constants import (GameState, CIRCUITS_DIR, ASSETS_DIR, MIN_LAPS, MAX_LAPS, DEFAULT_LAPS, FPS, COUNTDOWN_SECONDS,
+                       DROP_DISTANCE, BOMB_DELAY)
 from model.car import Car, get_car_class
 from model.circuit import Circuit
 from model.race import Race
 from model.terrain import get_terrain
 from model.player import Player
-from model.track_object import TrackObject
+from model.track_object import TrackObject, BananaPeel, Bomb, OilSlick
+from model.item import behind
 
 class GameModel:
     """Holds the state of the game: current screen, chosen circuit and the cars of the players"""
@@ -165,7 +167,23 @@ class GameModel:
         item = self.race.take_item(player)
         if item is not None:
             item.use(player, self)
-
+    
+    
+    def drop_trap(self, player: int, trap: str) -> None:
+        """Drops a trap ("banana", "bomb" or "oil") behind the car of the player, if they have traps left."""
+        if self.state != GameState.RACING or self.race is None:
+            return
+        if not self.race.use_trap(player):
+            return  # no trap left for this race
+        x, y = behind(self.cars[player], DROP_DISTANCE)
+        if trap == "banana":
+            self.track_objects.append(BananaPeel(x, y))
+        elif trap == "bomb":
+            self.track_objects.append(Bomb(x, y, BOMB_DELAY))
+        else:
+            self.track_objects.append(OilSlick(x, y))
+   
+   
     def filter_input(self, player: int, player_input: dict) -> dict:
         """Returns the input of a player without the actions forbidden by special blocks."""
         if self.race is None:
