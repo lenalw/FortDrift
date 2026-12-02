@@ -480,8 +480,8 @@ class GameView:
              "Fall in the void and you go back to your last checkpoint"),
             (self._rule_icon(["grass", "ice"]), "Brake while turning to drift, grass and ice are slippery"),
             (self._bump_icon(designs), "Bumps cost hearts. Drop traps: X C V / I O P (3 per race)"),
-            (self._rule_icon(["boost", "oil", "steering_lock", "barrel"]),
-             "Boost: faster, oil: slide, locks: no steer / brake / gas, barrel: hurts"),
+            (self._rule_icon(["boost", "oil", "steering_lock", "item"]),
+             "Boost: faster, oil: slide, locks: no steer / brake / gas, ?: random item"),
         ]
         # 2 rows of 3 cards
         card_width = (window.width - 40 - 2 * RULE_CARD_GAP) // 3
@@ -524,6 +524,7 @@ class GameView:
             (panel_x + 330, "grip / flags", 0),
             (panel_right - COMPASS_RADIUS - 10, "direction", 1),
             (WINDOW_WIDTH // 2, "race time", 0),
+            (panel_x + 150, "hearts", 1),
         ]
         band_bottom = top + band.get_height()
         for x, caption, level in parts:
