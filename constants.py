@@ -68,14 +68,16 @@ CAR_PREVIEW_HEIGHT = 160
 HUD_MARGIN = 6 # space between the edges of the band and the player panels
 ICON_HEIGHT = 52 # height of the small car image of each player
 SPEED_TO_KMH = 40 # display scale: pixels per frame -> "km/h" shown to the player
-SPEED_BAR_WIDTH = 100 # width of the speed bar, full at CAR_MAX_SPEED
-COMPASS_RADIUS = 24 # size of the compass showing heading and real direction
+SPEED_BAR_WIDTH = 80 # width of the speed bar, full at CAR_MAX_SPEED
+COMPASS_RADIUS = 20 # size of the compass showing heading and real direction
 COLOR_DRIFT = (255, 60, 170) # color of the DRIFT bar
 FLASH_MS = 120 # how fast the DRIFT bar blinks, in milliseconds
 SMALL_ICON_SIZE = 24 # flags and lap icon: 16 px pixel art images shown a bit bigger
 ICON_GAP = 4 # pixels between two checkpoint flags
-CHECKPOINT_AREA = 120 # width available for the flags, before the compass
+CHECKPOINT_AREA = 100 # width available for the flags, before the compass
 FLAG_WAVE_MS = 300 # time between the two images of a waving flag, in milliseconds
+
+TIMER_WIDTH = 100 # width of the middle of the band, between the 2 player panels, for the race time
 
 
 
