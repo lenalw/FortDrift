@@ -5,7 +5,7 @@ from constants import (
     COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER,
     COLOR_HINT, GameState, FONT_PATH, FONT_SIZE, HINT_FONT_SIZE, TERRAIN_TYPES,
     PREVIEW_WIDTH, PREVIEW_HEIGHT, HUD_MARGIN, TIMER_WIDTH, COMPASS_RADIUS, CAR_PREVIEW_HEIGHT, BIG_FONT_SIZE, FLAG_WAVE_MS,
-    FINISH_FLAG_SIZE, MIN_LAPS, MAX_LAPS, FPS, GO_SECONDS, COUNTDOWN_FONT_SIZE
+    FINISH_FLAG_SIZE, MIN_LAPS, MAX_LAPS, FPS, GO_SECONDS, COUNTDOWN_FONT_SIZE, TRACK_OBJECT_SIZE, BOMB_RADIUS
 )
 from model.car import Car
 from model.game_model import GameModel
@@ -87,6 +87,16 @@ class GameView:
         self.hud = Hud(self.assets) #band above the circuit with the stats of each player
         # the race is drawn here first, then this surface is pasted under the HUD band so the circuit, the cars and the skid marks keep their model coordinates
         self.track_surface = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT - HUD_HEIGHT))
+        # images of the bananas and bombs lying on the track, and of the explosion
+        self.item_images = dict()
+        for name in ("banana", "bomb"):
+            image = self.assets.get(f"items/{name}")
+            if image is not None:
+                self.item_images[name] = pygame.transform.scale(image, (TRACK_OBJECT_SIZE, TRACK_OBJECT_SIZE))
+        self.explosion_image = self.assets.get("items/fire")
+        if self.explosion_image is not None:
+            self.explosion_image = pygame.transform.scale(self.explosion_image, (2 * BOMB_RADIUS, 2 * BOMB_RADIUS))
+        
         self.skid_marks = SkidMarks()   # skid marks: fading tire marks while drifting
 
         #end screen: 2 images of the green flag, shown one after the other so it waves
@@ -169,7 +179,7 @@ class GameView:
         self.circuit_renderer.draw(self.track_surface, model.circuit)
         self.skid_marks.update(model.cars)   # skid marks: drawn before the cars so they appear under them
         self.skid_marks.draw(self.track_surface)    # skid marks
-
+        self._draw_track_objects(model)   # bananas and bombs: on the road, under the cars
         for car in self.cars:
             car.draw(self.track_surface)
         self.screen.blit(self.track_surface, (0, HUD_HEIGHT))
@@ -414,7 +424,20 @@ class GameView:
             self.screen.blit(text, text.get_rect(center=button.center))
 
         self._draw_hint("Left/Right : choose   ·   Enter : confirm   ·   Esc : back to the race")
-
+    
+    
+    def _draw_track_objects(self, model: GameModel) -> None:
+        """Draws the bananas and bombs dropped by the items, and the explosions"""
+        for track_object in model.track_objects:
+            name = track_object.get_name()
+            if name == "explosion":
+                image = self.explosion_image
+            else:
+                image = self.item_images.get(name)
+            if image is not None:
+                self.track_surface.blit(image, image.get_rect(center=(track_object.x, track_object.y)))
+   
+   
     def _draw_rules(self, model: GameModel) -> None:
         """Draws the rules of the race and the controls of each player, over the race"""
         cx = WINDOW_WIDTH // 2
