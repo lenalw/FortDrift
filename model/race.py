@@ -42,7 +42,8 @@ class Race:
         """Saves the checkpoint as crossed and makes it the new respawn point."""
         self.checkpoints_passed[player].add(checkpoint_id)
         self.respawn_points[player] = self.tile_center(tile)
-
+        self.clear_effects(player)  # a checkpoint cancels the special block effects
+   
     def cross_finish(self, player: int) -> None:
         """Adds a lap only if every checkpoint was crossed since the last lap."""
         if len(self.checkpoints_passed[player]) < self.nb_checkpoints:
@@ -58,7 +59,7 @@ class Race:
         car.x, car.y = self.respawn_points[player]
         car.speed = 0.0
         self.current_tiles[player] = None  # so the tile is "entered" again
-
+        self.clear_effects(player)  # going back to a checkpoint cancels the effects too
 
     def block_actions(self, player: int, actions: set[str]) -> None:
         """Forbids some actions to a player until the next checkpoint or reset block."""
