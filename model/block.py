@@ -97,6 +97,9 @@ class EngineOff(SpecialBlock):
 
     blocked = {"accelerate"}
 
+    def get_name(self) -> str:
+        return "engine_off"
+
 class Reset(Block):
     """Reset block: cancels every special block effect."""
 
