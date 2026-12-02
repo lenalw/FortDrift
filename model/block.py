@@ -119,13 +119,31 @@ class Barrel(Block):
     def on_car_enter(self, player, car, tile, race):
         car.take_damage(self.damage)
         car.speed = car.speed * self.speed_kept
+class Oil(Block):
+    """Oil puddle: pushes the car sideways, so it starts to drift."""
 
+    slide = 0.5   # sideways speed given, as a fraction of the forward speed
 
+    def get_name(self) -> str:
+        return "oil"
+
+    def on_car_enter(self, player, car, tile, race):
+        forward = car.get_forward_speed()
+        car.set_velocity(forward, forward * self.slide)
+
+class Repair(Block):
+    """Repair station: gives the car all its HP back."""
+
+    def get_name(self) -> str:
+        return "repair"
+
+    def on_car_enter(self, player, car, tile, race):
+        car.repair()
 
 # name in the circuit file -> class to build (used by create_block)
 SPECIAL_BLOCKS = {"steering_lock": SteeringLock, "brake_lock": BrakeLock,
-                  "engine_off": EngineOff, "reset": Reset}
-
+                  "engine_off": EngineOff, "reset": Reset,
+                  "barrel": Barrel, "oil": Oil, "repair": Repair}
 
 def create_block(name: str) -> Block:
     """Builds the Block object matching a block name of LETTER_TO_BLOCK."""
