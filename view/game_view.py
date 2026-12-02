@@ -5,7 +5,7 @@ from constants import (
     COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER,
     COLOR_HINT, GameState, FONT_PATH, FONT_SIZE, HINT_FONT_SIZE, TERRAIN_TYPES,
     PREVIEW_WIDTH, PREVIEW_HEIGHT, CAR_PREVIEW_HEIGHT, BIG_FONT_SIZE, FLAG_WAVE_MS,
-    FINISH_FLAG_SIZE, MIN_LAPS, MAX_LAPS
+    FINISH_FLAG_SIZE, MIN_LAPS, MAX_LAPS, FPS, GO_SECONDS, COUNTDOWN_FONT_SIZE
 )
 from model.car import Car
 from model.game_model import GameModel
@@ -19,6 +19,37 @@ from view.theme import Theme
 from view.hud import Hud, format_time
 from view.skid_marks import SkidMarks
 
+# keyboard maps of the rules window: same layout for both players, only the keys change
+# (text on the key, action, column, row, width in keys)
+# keep them in sync with PLAYER_1_KEYS / PLAYER_2_KEYS in controller/input_handler.py
+def make_keyboard_map(gas: str, left: str, reverse: str, right: str, brake: str, respawn: str) -> list[tuple]:
+    """Places the keys of one player: gas on top, left / reverse / right under it, then brake and respawn"""
+    return [
+        (gas, "gas", 1, 0, 1),
+        (left, "left", 0, 1, 1), (reverse, "reverse", 1, 1, 1), (right, "right", 2, 1, 1),
+        (brake, "brake / drift", 0, 2, 1.5), (respawn, "respawn", 1.5, 2, 1.5),
+    ]
+
+KEYBOARD_MAPS = [
+    make_keyboard_map("Z/W", "Q/A", "S", "D", "L Shift", "L Ctrl"),   # player 1 (AZERTY and QWERTY)
+    make_keyboard_map("UP", "LEFT", "DOWN", "RIGHT", "R Shift", "R Ctrl"),   # player 2
+]
+# triangle of each arrow key, in units of 10 pixels from the center of the key
+ARROW_POINTS = {
+    "UP": [(0, -1), (-1, 1), (1, 1)],
+    "DOWN": [(0, 1), (-1, -1), (1, -1)],
+    "LEFT": [(-1, 0), (1, -1), (1, 1)],
+    "RIGHT": [(1, 0), (-1, -1), (-1, 1)],
+}
+KEY_SIZE = 50
+KEY_GAP = 8
+KEY_ROW_HEIGHT = 70     # key + its caption under it
+SMALL_FONT_SIZE = 18
+RULE_CARD_HEIGHT = 140
+RULE_CARD_GAP = 10
+RULE_ICON_SIZE = 40      # height of the pictures of the rules (one tile)
+RULE_ICON_WIDTH = 190    # room for up to 4 tiles side by side
+
 class GameView:
     """Draws the current screen of the game (menus or race) by reading the model"""
 
@@ -28,6 +59,8 @@ class GameView:
         self.font = pygame.font.Font(FONT_PATH, FONT_SIZE)
         self.hint_font = pygame.font.Font(FONT_PATH, HINT_FONT_SIZE)
         self.big_font = pygame.font.Font(FONT_PATH, BIG_FONT_SIZE)
+        self.countdown_font = pygame.font.Font(FONT_PATH, COUNTDOWN_FONT_SIZE)
+        self.small_font = pygame.font.Font(FONT_PATH, SMALL_FONT_SIZE)
         self.assets = AssetManager()
         self.circuit_renderer = CircuitRenderer(self.assets)
 
@@ -86,11 +119,22 @@ class GameView:
 
         elif model.state == GameState.RACING:
             self._draw_racing(model)
+            if model.race_frames < GO_SECONDS * FPS:
+                self._draw_big_center_text("GO!", COLOR_PANEL_BORDER)
 
         elif model.state == GameState.PAUSED:
             # the frozen race stays visible behind the window
             self._draw_racing(model)
             self._draw_quit_confirm()
+
+        elif model.state == GameState.RULES:
+            # the circuit and the cars on their start are visible behind the rules
+            self._draw_racing(model)
+            self._draw_rules(model)
+
+        elif model.state == GameState.COUNTDOWN:
+            self._draw_racing(model)
+            self._draw_big_center_text(str(model.get_countdown_number()), COLOR_ACCENT)
 
         elif model.state == GameState.FINISHED:
             # same idea as the pause: the end of the race stays visible behind the results
@@ -370,6 +414,152 @@ class GameView:
             self.screen.blit(text, text.get_rect(center=button.center))
 
         self._draw_hint("Left/Right : choose   ·   Enter : confirm   ·   Esc : back to the race")
+
+    def _draw_rules(self, model: GameModel) -> None:
+        """Draws the rules of the race and the controls of each player, over the race"""
+        cx = WINDOW_WIDTH // 2
+        cy = WINDOW_HEIGHT // 2
+        self.screen.blit(self.dark_overlay, (0, 0))
+
+        window = pygame.Rect(0, 0, 900, 720)
+        window.center = (cx, cy)
+        self._draw_box(window, False)
+
+        title = self.font.render("How to play", False, COLOR_ACCENT)
+        self.screen.blit(title, title.get_rect(center=(cx, window.top + 35)))
+
+        # one numbered panel per rule: (picture, text)
+        designs = [player.get_design(model.car_catalogue) for player in model.players]
+        rules = [
+            (self._rule_icon(["finish"]), f"Be the first to finish {model.race.total_laps} laps"),
+            (self._rule_icon(["checkpoint", "->", "finish"]),
+             "Cross every checkpoint, then the finish line, or the lap won't count"),
+            (self._rule_icon(["void", "->", "checkpoint"]),
+             "Fall in the void and you go back to your last checkpoint"),
+            (self._rule_icon(["grass", "ice"]), "Brake while turning to drift, grass and ice are slippery"),
+            (self._bump_icon(designs), "Bump into the other car to push it away"),
+            (self._rule_icon(["boost", "oil", "steering_lock", "barrel"]),
+             "Boost: faster, oil: slide, locks: no steer / brake / gas, barrel: hurts"),
+        ]
+        # 2 rows of 3 cards
+        card_width = (window.width - 40 - 2 * RULE_CARD_GAP) // 3
+        for i, (icon, text) in enumerate(rules):
+            row, col = divmod(i, 3)
+            card = pygame.Rect(window.left + 20 + col * (card_width + RULE_CARD_GAP),
+                               window.top + 65 + row * (RULE_CARD_HEIGHT + RULE_CARD_GAP),
+                               card_width, RULE_CARD_HEIGHT)
+            self._draw_rule_card(i + 1, icon, text, card)
+        y = window.top + 65 + 2 * (RULE_CARD_HEIGHT + RULE_CARD_GAP)
+
+        # one keyboard map per player, on the same side as their HUD panel and their keys
+        y_top = y + 22
+        for player, x in [(0, cx - 210), (1, cx + 210)]:
+            name = self.font.render(model.players[player].name, False, COLOR_PANEL_BORDER)
+            self.screen.blit(name, name.get_rect(center=(x, y_top)))
+            self._draw_keyboard(KEYBOARD_MAPS[player], x, y_top + 35)
+
+        hint = self.hint_font.render("Enter : start   ·   Esc : back", False, COLOR_HINT)
+        self.screen.blit(hint, hint.get_rect(center=(cx, window.bottom - 30)))
+
+    def _draw_rule_card(self, number: int, icon: pygame.Surface, text: str, rect: pygame.Rect) -> None:
+        """Draws one rule of the rules window: its number, its picture on top and its text under it"""
+        pygame.draw.rect(self.screen, COLOR_BG, rect, border_radius=8)
+        pygame.draw.rect(self.screen, COLOR_PANEL_BORDER, rect, 1, border_radius=8)
+
+        number_surf = self.font.render(f"{number}.", False, COLOR_ACCENT)
+        self.screen.blit(number_surf, (rect.left + 10, rect.top + 6))
+        self.screen.blit(icon, icon.get_rect(midtop=(rect.centerx, rect.top + 12)))
+
+        y = rect.top + 12 + RULE_ICON_SIZE + 10
+        for line in self._wrap_text(text, self.hint_font, rect.width - 20):
+            line_surf = self.hint_font.render(line, False, COLOR_TEXT)
+            self.screen.blit(line_surf, line_surf.get_rect(midtop=(rect.centerx, y)))
+            y += line_surf.get_height() - 2
+
+    @staticmethod
+    def _wrap_text(text: str, font: pygame.font.Font, max_width: int) -> list[str]:
+        """Cuts a text into lines no wider than max_width, without cutting words"""
+        lines = []
+        current = ""
+        for word in text.split():
+            attempt = f"{current} {word}" if current else word
+            if font.size(attempt)[0] <= max_width:
+                current = attempt
+            else:
+                lines.append(current)
+                current = word
+        lines.append(current)
+        return lines
+
+    def _rule_icon(self, parts: list[str]) -> pygame.Surface:
+        """Small picture of a rule made of tiles of the game, from left to right.
+        A part is a terrain ("grass"), a block on the road ("checkpoint") or "->" for an arrow"""
+        icon = pygame.Surface((RULE_ICON_WIDTH, RULE_ICON_SIZE), pygame.SRCALPHA)
+        widths = [RULE_ICON_SIZE // 2 if part == "->" else RULE_ICON_SIZE for part in parts]
+        x = (RULE_ICON_WIDTH - sum(widths) - 4 * (len(parts) - 1)) // 2
+        for part, width in zip(parts, widths):
+            if part == "->":
+                mid = RULE_ICON_SIZE // 2
+                pygame.draw.polygon(icon, COLOR_TEXT, [(x + 4, mid - 8), (x + width - 2, mid), (x + 4, mid + 8)])
+            else:
+                tile = pygame.Surface((TILE_SIZE, TILE_SIZE))
+                if part in TERRAIN_TYPES:
+                    self.circuit_renderer.draw_terrain(tile, part, 0, 0)
+                else:
+                    self.circuit_renderer.draw_terrain(tile, "road", 0, 0)
+                    self.circuit_renderer._draw_block(tile, part, 0, 0)
+                icon.blit(pygame.transform.smoothscale(tile, (RULE_ICON_SIZE, RULE_ICON_SIZE)), (x, 0))
+            x += width + 4
+        return icon
+
+    def _bump_icon(self, designs: list[str]) -> pygame.Surface:
+        """Small picture of the two chosen cars driving into each other"""
+        icon = pygame.Surface((RULE_ICON_WIDTH, RULE_ICON_SIZE), pygame.SRCALPHA)
+        # the car images point up: -90 turns the first one to the right, 90 the second one to the left
+        for design, angle, x in [(designs[0], -90, RULE_ICON_WIDTH // 2 - 2), (designs[1], 90, RULE_ICON_WIDTH // 2 + 2)]:
+            image = self.assets.get(f"cars/{design}")
+            if image is None:
+                continue
+            image = pygame.transform.smoothscale(image, (RULE_ICON_SIZE * 4 // 5, RULE_ICON_SIZE * 3 // 2))
+            image = pygame.transform.rotate(image, angle)
+            if angle < 0:
+                icon.blit(image, image.get_rect(midright=(x, RULE_ICON_SIZE // 2)))
+            else:
+                icon.blit(image, image.get_rect(midleft=(x, RULE_ICON_SIZE // 2)))
+        return icon
+
+    def _draw_keyboard(self, keys: list[tuple], center_x: int, top: int) -> None:
+        """Draws keys placed like on a real keyboard, with what each one does written under it.
+        keys: (text on the key, action, column, row, width in keys), see KEYBOARD_MAPS"""
+        step = KEY_SIZE + KEY_GAP
+        nb_columns = max(col + width for _, _, col, _, width in keys)
+        left = center_x - (nb_columns * step - KEY_GAP) // 2
+
+        for text, action, col, row, width in keys:
+            rect = pygame.Rect(left + col * step, top + row * KEY_ROW_HEIGHT,
+                               width * step - KEY_GAP, KEY_SIZE)
+            pygame.draw.rect(self.screen, COLOR_PANEL, rect, border_radius=6)
+            pygame.draw.rect(self.screen, COLOR_ACCENT, rect, 2, border_radius=6)
+
+            if text in ARROW_POINTS:
+                # the font has no arrow characters, so the arrow is drawn as a triangle
+                points = [(rect.centerx + px * 10, rect.centery + py * 10) for px, py in ARROW_POINTS[text]]
+                pygame.draw.polygon(self.screen, COLOR_TEXT, points)
+            else:
+                label = self.hint_font.render(text, False, COLOR_TEXT)
+                self.screen.blit(label, label.get_rect(center=rect.center))
+
+            caption = self.small_font.render(action, False, COLOR_HINT)
+            self.screen.blit(caption, caption.get_rect(midtop=(rect.centerx, rect.bottom + 2)))
+
+    def _draw_big_center_text(self, text: str, color: tuple[int, int, int]) -> None:
+        """Draws a big text in the middle of the screen with a dark outline (countdown, GO!)"""
+        center = (WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2)
+        outline = self.countdown_font.render(text, False, COLOR_BG)
+        for dx, dy in [(-6, 0), (6, 0), (0, -6), (0, 6)]:
+            self.screen.blit(outline, outline.get_rect(center=(center[0] + dx, center[1] + dy)))
+        surf = self.countdown_font.render(text, False, color)
+        self.screen.blit(surf, surf.get_rect(center=center))
 
     def _draw_finished(self, model: GameModel) -> None:
         """Draws the end screen of the race: a big title, the winner on the left

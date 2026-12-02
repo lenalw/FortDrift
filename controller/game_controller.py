@@ -67,14 +67,17 @@ class GameController:
         elif state == GameState.FINISHED:
             self.handle_finished_key(key)
 
+        elif state == GameState.RULES:
+            self.handle_rules_key(key)
+
     def handle_racing_key(self, key: int) -> None:
         """During the race, Esc pauses it and asks the players if they really want to quit,
-        R (player 1) and Right Ctrl (player 2) send the car back to its last checkpoint"""
+        Left Ctrl (player 1) and Right Ctrl (player 2) send the car back to its last checkpoint"""
         if key == pygame.K_ESCAPE:
             self.view.reset_quit_choice()
             # the model only moves the cars in RACING, so the race is frozen while PAUSED
             self.model.state = GameState.PAUSED
-        elif key == pygame.K_r:
+        elif key == pygame.K_LCTRL:
             self.model.respawn_player(0)  # player 1 goes back to its last checkpoint
         elif key == pygame.K_RCTRL:
             self.model.respawn_player(1)  # player 2 goes back to its last checkpoint
@@ -92,6 +95,13 @@ class GameController:
                 self.model.state = GameState.MENU
             else:
                 self.model.state = GameState.RACING
+
+    def handle_rules_key(self, key: int) -> None:
+        """Rules window before the race: Enter starts the countdown, Esc goes back to the car menu"""
+        if key == pygame.K_RETURN:
+            self.model.start_countdown()
+        elif key == pygame.K_ESCAPE:
+            self.model.state = GameState.CAR
 
     def handle_finished_key(self, key: int) -> None:
         """End screen: Enter goes back to the main menu, for a new race with new players"""
@@ -173,10 +183,14 @@ class GameController:
             player.fix_empty_name()
         self.model.load_circuit(self.model.get_circuit_name())
         self.view.set_cars(self.model.cars)
-        self.model.state = GameState.RACING
+        # the rules window comes first, then the countdown, then the race
+        self.model.state = GameState.RULES
 
     def update(self) -> None:
         """During the race, applies the held keys of each player to their car, then updates the model"""
+        if self.model.state == GameState.COUNTDOWN:
+            self.model.update_countdown()   # the cars wait for the start
+            return
         if self.model.state != GameState.RACING:
             return
 

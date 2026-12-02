@@ -1,4 +1,5 @@
-from constants import GameState, CIRCUITS_DIR, ASSETS_DIR, MIN_LAPS, MAX_LAPS, DEFAULT_LAPS
+import math
+from constants import GameState, CIRCUITS_DIR, ASSETS_DIR, MIN_LAPS, MAX_LAPS, DEFAULT_LAPS, FPS, COUNTDOWN_SECONDS
 from model.car import Car, get_car_class
 from model.circuit import Circuit
 from model.race import Race
@@ -32,6 +33,8 @@ class GameModel:
         self.race_frames: int = 0
         #for each player, the value of race_frames at the end of each of their laps (for the end screen)
         self.lap_end_frames: list[list[int]] = [[], []]
+        # frames left before the start, during the 3, 2, 1
+        self.countdown_frames: int = 0
 
 
     def load_circuit(self, name: str = "classic") -> None:
@@ -125,6 +128,22 @@ class GameModel:
 
         if self.race.is_finished():
             self.state = GameState.FINISHED
+
+
+    def start_countdown(self) -> None:
+        """Starts the 3, 2, 1 before the race (after the rules window)."""
+        self.countdown_frames = COUNTDOWN_SECONDS * FPS
+        self.state = GameState.COUNTDOWN
+
+    def update_countdown(self) -> None:
+        """Counts down one frame, the race starts when it reaches 0."""
+        self.countdown_frames -= 1
+        if self.countdown_frames <= 0:
+            self.state = GameState.RACING
+
+    def get_countdown_number(self) -> int:
+        """Number to show during the countdown: 3, then 2, then 1."""
+        return math.ceil(self.countdown_frames / FPS)
 
 
     def filter_input(self, player: int, player_input: dict) -> dict:

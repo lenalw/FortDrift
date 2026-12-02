@@ -4,6 +4,8 @@ CIRCUITS_DIR = Path(__file__).parent / "circuits"
 FONT_PATH = ASSETS_DIR / "fonts" / "Jersey10-Regular.ttf"
 
 FPS = 60
+COUNTDOWN_SECONDS = 3   # length of the 3, 2, 1 before the race
+GO_SECONDS = 0.8        # how long "GO!" stays on screen once the race started
 
 TILE_SIZE = 64
 GRID_COLS = 16
@@ -45,6 +47,8 @@ class GameState:
     CAR = "car"
     FINISHED = "finished"
     PAUSED = "paused" #race stopped by Esc, waiting for the "quit the race?" answer
+    RULES = "rules"          # rules and controls window, shown before each race
+    COUNTDOWN = "countdown"  # 3, 2, 1 before the start, the cars can not move yet
 
 
 # --- Couleurs UI ---
@@ -58,6 +62,7 @@ COLOR_HINT = (170, 150, 200) # softer than the text so the hints don't draw atte
 FONT_SIZE = 30
 HINT_FONT_SIZE = 24
 BIG_FONT_SIZE = 64 #title of the end screen
+COUNTDOWN_FONT_SIZE = 180 # 3, 2, 1 and GO! in the middle of the screen
 MAX_NAME_LENGTH = 10 #for the name to fit on the car menu and the HUD
 
 # number of laps chosen in the circuit menu

@@ -90,3 +90,7 @@ Car physics, terrains, controls and HUD: Claude (Anthropic) was used as a tutor 
 - `model/terrain.py`: AI helped design the `Terrain` classes and suggested the starting values, which were hand-tuned in game after testing.
 
 - `view/hud.py` and `view/skid_marks.py`: AI was used to conceptualize the HUD (grip bar behaviour, layout) and later fine-tuned by hand.
+
+- Car-to-car collision (`Car.collide_with`, `mass` of each preset): the code was written with AI, then tested in game.
+
+- Rules window and 3-2-1 countdown (`view/game_view.py`, countdown in `model/game_model.py`, `RULES` and `COUNTDOWN` states in `controller/game_controller.py`): I chose what to show and how it should look (one numbered card with a picture per rule, the same keyboard map for both players with their own keys, Left Ctrl to respawn for player 1). AI was used to write the base code from these choices, then I reviewed it and modified it to my liking.
