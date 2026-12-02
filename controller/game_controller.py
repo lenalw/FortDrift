@@ -92,7 +92,8 @@ class GameController:
 
     def handle_racing_key(self, key: int) -> None:
         """During the race, Esc pauses it and asks the players if they really want to quit,
-        Left Ctrl (player 1) and Right Ctrl (player 2) send the car back to its last checkpoint"""
+        Left Ctrl (player 1) and Right Ctrl (player 2) send the car back to its last checkpoint,
+        Space (player 1) and Enter (player 2) use their item"""
         if key == pygame.K_ESCAPE:
             self.view.reset_quit_choice()
             # the model only moves the cars in RACING, so the race is frozen while PAUSED
@@ -101,7 +102,11 @@ class GameController:
             self.model.respawn_player(0)  # player 1 goes back to its last checkpoint
         elif key == pygame.K_RCTRL:
             self.model.respawn_player(1)  # player 2 goes back to its last checkpoint
-
+        elif key == pygame.K_SPACE:
+            self.model.use_item(0)  # player 1 uses its item
+        elif key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+            self.model.use_item(1)  # player 2 uses its item
+    
     def handle_pause_key(self, key: int) -> None:
         """Quit confirmation: Left/Right choose Yes or No, Enter confirms, Esc goes back to the race"""
         if key in (pygame.K_LEFT, pygame.K_RIGHT):
