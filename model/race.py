@@ -1,4 +1,4 @@
-from constants import TILE_SIZE
+from constants import TILE_SIZE, MAX_TRAPS
 from model.item import Item, random_item
 
 class Race:
@@ -24,6 +24,8 @@ class Race:
         self.blocked_actions = [set() for _ in range(nb_players)]
         # item held by each player, None if they have no item
         self.items: list[Item | None] = [None] * nb_players
+        # traps (banana, bomb, oil) each player can still drop during this race
+        self.traps_left = [MAX_TRAPS] * nb_players
     @staticmethod
     def tile_center(tile) -> tuple[float, float]:
         """Returns the pixel position of the center of a tile."""
@@ -84,6 +86,16 @@ class Race:
         item = self.items[player]
         self.items[player] = None
         return item
+    
+    
+    def use_trap(self, player: int) -> bool:
+        """Uses one trap of the player. Returns False if they have no trap left."""
+        if self.traps_left[player] == 0:
+            return False
+        self.traps_left[player] -= 1
+        return True
+   
+   
     def is_finished(self) -> bool:
         """Returns True once a player has won."""
         return self.winner is not None
