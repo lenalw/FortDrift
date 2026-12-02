@@ -3,7 +3,8 @@ from constants import (
     WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE, HUD_HEIGHT,
     COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER,
     COLOR_HINT, GameState, FONT_PATH, FONT_SIZE, HINT_FONT_SIZE, TERRAIN_TYPES,
-    PREVIEW_WIDTH, PREVIEW_HEIGHT, CAR_PREVIEW_HEIGHT, MIN_LAPS, MAX_LAPS
+    PREVIEW_WIDTH, PREVIEW_HEIGHT, CAR_PREVIEW_HEIGHT, BIG_FONT_SIZE, FLAG_WAVE_MS,
+    FINISH_FLAG_SIZE, MIN_LAPS, MAX_LAPS
 )
 from model.car import Car
 from model.game_model import GameModel
@@ -24,6 +25,7 @@ class GameView:
         self.screen = screen
         self.font = pygame.font.Font(FONT_PATH, FONT_SIZE)
         self.hint_font = pygame.font.Font(FONT_PATH, HINT_FONT_SIZE)
+        self.big_font = pygame.font.Font(FONT_PATH, BIG_FONT_SIZE)
         self.assets = AssetManager()
         self.circuit_renderer = CircuitRenderer(self.assets)
 
@@ -52,6 +54,15 @@ class GameView:
         self.track_surface = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT - HUD_HEIGHT))
         self.skid_marks = SkidMarks()   # skid marks: fading tire marks while drifting
 
+        #end screen: 2 images of the green flag, shown one after the other so it waves
+        self.finish_flags = []
+        for i in (1, 2):
+            flag = self.assets.get(f"items/flag_green_{i}")
+            if flag is not None:
+                # scale and not smoothscale: pixel art image, smoothscale would make it blurry
+                flag = pygame.transform.scale(flag, (FINISH_FLAG_SIZE, FINISH_FLAG_SIZE))
+                self.finish_flags.append(flag)
+
     def set_theme(self, theme: Theme | None) -> None:
         """Sets the Theme chosen by the user (None uses the terrain colors)"""
         self.circuit_renderer.theme = theme
@@ -78,6 +89,11 @@ class GameView:
             # the frozen race stays visible behind the window
             self._draw_racing(model)
             self._draw_quit_confirm()
+
+        elif model.state == GameState.FINISHED:
+            # same idea as the pause: the end of the race stays visible behind the results
+            self._draw_racing(model)
+            self._draw_finished(model)
         pygame.display.flip()
 
     def _draw_menu(self, model: GameModel) -> None:
@@ -347,14 +363,35 @@ class GameView:
         self._draw_hint("Left/Right : choose   ·   Enter : confirm   ·   Esc : back to the race")
 
     def _draw_finished(self, model: GameModel) -> None:
-        """Draws the end screen of the race"""
-        cx = WINDOW_WIDTH // 2
-        
-        self._draw_title("Party finished")
+        """Draws the end screen of the race: the frozen race under a dark layer and a big title"""
+        self.screen.blit(self.dark_overlay, (0, 0))
+
+        winner = model.race.winner
+
+        self._draw_winner_title(model.players[winner].name)
 
         self._draw_hint("Enter : back to menu")
-         
-         
+
+    def _draw_winner_title(self, name: str) -> None:
+        """Draws "<name> wins!" in big letters with a pink shadow, between 2 waving flags"""
+        cx = WINDOW_WIDTH // 2
+        text = f"{name} wins!"
+
+        #the shadow is the same text in pink, a few pixels lower right
+        shadow = self.big_font.render(text, False, COLOR_PANEL_BORDER)
+        self.screen.blit(shadow, shadow.get_rect(center=(cx + 4, 150 + 4)))
+        title = self.big_font.render(text, False, COLOR_ACCENT)
+        title_rect = title.get_rect(center=(cx, 150))
+        self.screen.blit(title, title_rect)
+
+        if len(self.finish_flags) == 2:
+            #0 or 1 : which image of the flag, changes every FLAG_WAVE_MS
+            frame = (pygame.time.get_ticks() // FLAG_WAVE_MS) % 2
+            flag = self.finish_flags[frame]
+            self.screen.blit(flag, flag.get_rect(midright=(title_rect.left - 20, 150)))
+            #flipped so the right flag looks at the title too
+            right_flag = pygame.transform.flip(flag, True, False)
+            self.screen.blit(right_flag, right_flag.get_rect(midleft=(title_rect.right + 20, 150)))
 
     #helper functions
     def _get_preview(self, circuit_name: str) -> pygame.Surface | None:

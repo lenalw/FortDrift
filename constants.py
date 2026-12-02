@@ -51,6 +51,7 @@ COLOR_HINT = (170, 150, 200) # softer than the text so the hints don't draw atte
 
 FONT_SIZE = 30
 HINT_FONT_SIZE = 24
+BIG_FONT_SIZE = 64 #title of the end screen
 MAX_NAME_LENGTH = 10 #for the name to fit on the car menu and the HUD
 
 # number of laps chosen in the circuit menu
@@ -77,6 +78,8 @@ ICON_GAP = 4 # pixels between two checkpoint flags
 CHECKPOINT_AREA = 100 # width available for the flags, before the compass
 FLAG_WAVE_MS = 300 # time between the two images of a waving flag, in milliseconds
 
+# --- end screen ---
+FINISH_FLAG_SIZE = 64 # waving flags on each side of the title (16 px images x 4)
 TIMER_WIDTH = 100 # width of the middle of the band, between the 2 player panels, for the race time
 
 
