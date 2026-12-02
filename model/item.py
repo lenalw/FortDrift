@@ -38,3 +38,29 @@ class Mushroom(Item):
     def use(self, player, game):
         car = game.cars[player]
         car.speed = max(car.speed, BOOST_SPEED)
+
+
+class Banana(Item):
+    """Banana: drops a banana peel behind the car, the next car on it is slowed down."""
+
+    rarity = "common"
+
+    def get_name(self) -> str:
+        return "banana"
+
+    def use(self, player, game):
+        x, y = behind(game.cars[player], DROP_DISTANCE)
+        game.track_objects.append(BananaPeel(x, y))
+
+
+class BombItem(Item):
+    """Bomb: drops a bomb behind the car, it explodes after a short time and stops the cars around."""
+
+    rarity = "rare"
+
+    def get_name(self) -> str:
+        return "bomb"
+
+    def use(self, player, game):
+        x, y = behind(game.cars[player], DROP_DISTANCE)
+        game.track_objects.append(Bomb(x, y, BOMB_DELAY))
