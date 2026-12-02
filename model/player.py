@@ -7,9 +7,13 @@ class Player:
     def __init__(self, name: str):
         """Creates a player with the first car of the catalogue and no name typed yet.
         name is the default name, used if the player does not type one"""
-        self.name: str = ""
         # never changed, used if the player leaves their name empty
         self.default_name: str = name
+        self.reset_choices()
+
+    def reset_choices(self) -> None:
+        """Forgets the name and the car chosen in the car menu, used when a race is left"""
+        self.name: str = ""
         #indexes in the car catalogue, changed by the car menu
         self.type_index: int = 0
         self.color_index: int = 0

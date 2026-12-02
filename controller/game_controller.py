@@ -59,6 +59,9 @@ class GameController:
         elif state == GameState.PAUSED:
             self.handle_pause_key(key)
 
+        elif state == GameState.FINISHED:
+            self.handle_finished_key(key)
+
     def handle_racing_key(self, key: int) -> None:
         """During the race, Esc pauses it and asks the players if they really want to quit"""
         if key == pygame.K_ESCAPE:
@@ -74,10 +77,18 @@ class GameController:
             self.model.state = GameState.RACING
         elif key == pygame.K_RETURN:
             if self.view.quit_yes:
+                # the next race starts with empty names and the first cars again
+                self.model.reset_players()
                 self.model.state = GameState.MENU
             else:
                 self.model.state = GameState.RACING
     
+    def handle_finished_key(self, key: int) -> None:
+        """End screen: Enter goes back to the main menu, for a new race with new players"""
+        if key == pygame.K_RETURN:
+            self.model.reset_players()
+            self.model.state = GameState.MENU
+
     def handle_menu_key(self, key: int) -> None:
         if key == pygame.K_RETURN:
             self.model.state = GameState.THEME
@@ -101,6 +112,11 @@ class GameController:
             self.model.change_circuit(-1)
         elif key == pygame.K_RIGHT:
             self.model.change_circuit(1)
+
+        elif key == pygame.K_UP:
+            self.model.change_laps(1)
+        elif key == pygame.K_DOWN:
+            self.model.change_laps(-1)
 
         elif key == pygame.K_ESCAPE:
             self.model.state = GameState.THEME
