@@ -1,8 +1,7 @@
 import math
 from abc import ABC, abstractmethod
 
-from constants import BANANA_SPEED_KEPT, TRAP_RADIUS, BOMB_RADIUS, BOMB_DAMAGE, EXPLOSION_DURATION
-
+from constants import BANANA_SPEED_KEPT, TRAP_RADIUS, BOMB_RADIUS, BOMB_DAMAGE, EXPLOSION_DURATION, OIL_SLIDE
 
 class TrackObject(ABC):
     """Something lying on the track (banana peel, bomb), dropped by an item."""
@@ -71,3 +70,18 @@ class Bomb(TrackObject):
             if self.distance_to(car) < BOMB_RADIUS and not car.is_invincible():
                 car.speed = 0.0
                 car.take_damage(BOMB_DAMAGE)
+
+
+class OilSlick(TrackObject):
+    """Oil slick: the first car driving on it is pushed sideways and drifts, then the oil disappears."""
+
+    def get_name(self) -> str:
+        return "oil"
+
+    def update(self, cars):
+        for car in cars:
+            if self.distance_to(car) < TRAP_RADIUS and not car.is_invincible():
+                forward = car.get_forward_speed()
+                car.set_velocity(forward, forward * OIL_SLIDE)
+                self.is_done = True
+                return  # only one car slides on it
