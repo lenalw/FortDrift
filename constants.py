@@ -97,6 +97,21 @@ FINISH_FLAG_SIZE = 64 # waving flags on each side of the title (16 px images x 4
 TIMER_WIDTH = 100 # width of the middle of the band, between the 2 player panels, for the race time
 
 
+# --- items ---
+# chance of each rarity: an item is drawn with a weight, so a weight 10 item comes out 10 times more than a weight 1 item
+RARITY_WEIGHTS = {"common": 10, "rare": 5, "epic": 2, "legendary": 1}
+STAR_DURATION = 10 * FPS     # frames of invulnerability given by the star (10 seconds)
+BANANA_SPEED_KEPT = 0.3      # fraction of the speed kept by a car that drives on a banana
+BOMB_DELAY = 2 * FPS         # frames before a dropped bomb explodes
+SHELL_BOMB_DELAY = FPS // 2  # the bomb of the blue shell explodes faster, right on the opponent
+BOMB_RADIUS = 2 * TILE_SIZE  # cars closer than this to the bomb are stopped by the explosion
+BOMB_DAMAGE = 30             # HP lost by a car caught in the explosion
+EXPLOSION_DURATION = FPS // 2  # frames during which the explosion is drawn
+TRAP_RADIUS = 20             # a car closer than this to a banana drives on it
+DROP_DISTANCE = 40           # banana and bomb are dropped this far behind the car
+TRACK_OBJECT_SIZE = 32       # size of a banana or a bomb drawn on the track
+STAR_BLINK_MS = 100          # the golden circle of the star blinks every STAR_BLINK_MS
+
 
 # --- Colors terrain ---
 TERRAIN_TYPES = {"road": (80, 80, 90), "grass": (60, 140, 60), "dirt": (120, 85, 50), "ice": (185, 225, 245), "void": (0, 0, 0), "wall": (40, 40, 40), "tree" : (60, 200, 60), "water" : (40, 40, 140)}
