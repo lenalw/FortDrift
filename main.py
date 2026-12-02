@@ -2,9 +2,10 @@ import pygame
 from controller.game_controller import GameController
 
 
-def main():
+def main() -> None:
+    """Starts pygame, then runs the game until the window is closed"""
     pygame.init()
-    pygame.display.set_caption("Projet Python - Jeu de course 2D")
+    pygame.display.set_caption("2D Racing Game")
 
     controller = GameController()
     controller.run()

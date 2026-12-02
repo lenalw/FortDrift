@@ -17,7 +17,7 @@ from view.city_theme import CityTheme
 from view.desert_theme import DesertTheme
 from view.theme import Theme
 from view.hud import Hud, format_time
-from view.skid_marks import SkidMarks   # ~~ Sabby : skid marks, fading tire marks while drifting (test feature, see view/skid_marks.py)
+from view.skid_marks import SkidMarks
 
 class GameView:
     """Draws the current screen of the game (menus or race) by reading the model"""
@@ -49,10 +49,10 @@ class GameView:
 
         # "<theme folder>/<circuit name>" -> preview image already scaled, so we scale each image only once
         self.previews = dict()
-        # car design -> car image already scaled for the car menu, same idea as self.previews // cache - faster retrieval ~~ same principal as self.previews
+        # car design -> car image already scaled for the car menu, same idea as self.previews
         self.car_images = dict()
         self.hud = Hud(self.assets) #band above the circuit with the stats of each player
-        # the race is drawn here first, then this surface is pasted under the HUD bandso the circuit, the cars and the skid marks keep their model coordinates
+        # the race is drawn here first, then this surface is pasted under the HUD band so the circuit, the cars and the skid marks keep their model coordinates
         self.track_surface = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT - HUD_HEIGHT))
         self.skid_marks = SkidMarks()   # skid marks: fading tire marks while drifting
 
@@ -102,11 +102,10 @@ class GameView:
         """Draws the main menu: the game title and the Play / Quit buttons"""
         cx = WINDOW_WIDTH // 2
 
-        self._draw_title("Jeu de course 2D")
+        self._draw_title("2D Racing Game")
 
-        options = [("JOUER (Enter)", GameState.RACING),
-                   ("QUITTER (Escape)", None)]
-        for i, (label, _) in enumerate(options):
+        options = ["PLAY (Enter)", "QUIT (Escape)"]
+        for i, label in enumerate(options):
             y = 320 + i * 80
             rect = pygame.Rect(cx - 140, y - 25, 280, 50)
             pygame.draw.rect(self.screen, COLOR_PANEL, rect, border_radius=8)
@@ -288,9 +287,9 @@ class GameView:
         """Draws the name box and the car panel of one player"""
         player = model.players[player_index]
         design = player.get_design(model.car_catalogue)
-        car_type, color = design.split("/") #recuperate sepratly design & color
+        car_type, color = design.split("/") #ex: "sedan/orange" -> "sedan", "orange"
 
-        #index in self.car_rows of each step of this player (steps of player 0/1 - compréhension de dict)
+        #index in self.car_rows of each step of this player (dict comprehension)
         # ex. for p 1 : {"name": 3, "type": 4, "color": 5}
         steps = {kind: index for index, (row_player, kind) in enumerate(self.car_rows) if row_player == player_index}
 

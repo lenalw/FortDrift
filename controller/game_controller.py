@@ -4,14 +4,17 @@ from constants import (
     WINDOW_WIDTH, WINDOW_HEIGHT, FPS,
     GameState
 )
+from model.car import Car
 from model.game_model import GameModel
 from view.game_view import GameView
 from controller.input_handler import InputHandler, PLAYER_1_KEYS, PLAYER_2_KEYS
 
 
 class GameController:
+    """Runs the game loop: reads the keys, updates the model and asks the view to draw it"""
 
-    def __init__(self):
+    def __init__(self) -> None:
+        """Creates the window, the model, the view and one input handler per player"""
         # the game is always drawn in WINDOW_WIDTH x WINDOW_HEIGHT, SCALED stretches it to the window size
         # (keeping the proportions) and RESIZABLE lets the player resize the window
         self.screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SCALED | pygame.RESIZABLE)
@@ -22,6 +25,7 @@ class GameController:
         self.running = True
 
     def run(self) -> None:
+        """Repeats events -> update -> render at FPS frames per second until the game is closed"""
         while self.running:
             self.handle_events()
             self.update()
@@ -29,6 +33,7 @@ class GameController:
             self.clock.tick(FPS)
 
     def handle_events(self) -> None:
+        """Handles the window closing and sends every key press to handle_keydown"""
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.quit()
@@ -90,12 +95,14 @@ class GameController:
             self.model.state = GameState.MENU
 
     def handle_menu_key(self, key: int) -> None:
+        """Main menu: Enter goes to the theme menu, Esc closes the game"""
         if key == pygame.K_RETURN:
             self.model.state = GameState.THEME
         elif key == pygame.K_ESCAPE:
             self.quit()
-        
+
     def handle_theme_key(self, key: int) -> None:
+        """Theme menu: Left/Right change the theme, Enter goes to the circuit menu, Esc goes back"""
         if key == pygame.K_LEFT:
             self.view.change_theme(-1)
         elif key == pygame.K_RIGHT:
@@ -108,6 +115,8 @@ class GameController:
             self.model.state = GameState.CIRCUIT
 
     def handle_circuit_key(self, key: int) -> None:
+        """Circuit menu: Left/Right change the circuit, Up/Down the number of laps,
+        Enter goes to the car menu, Esc goes back"""
         if key == pygame.K_LEFT:
             self.model.change_circuit(-1)
         elif key == pygame.K_RIGHT:
@@ -129,7 +138,7 @@ class GameController:
         """Car menu, step by step: name, type then color of Player 1, then the same for Player 2.
         Enter confirms the step (the last one starts the race), Esc goes back one step"""
         key = event.key
-        #the view knows the current step nd the model stores the choices
+        #the view knows the current step and the model stores the choices
         player, row = self.view.get_focused_row()
 
         if key == pygame.K_RETURN:
@@ -162,6 +171,7 @@ class GameController:
         self.model.state = GameState.RACING
 
     def update(self) -> None:
+        """During the race, applies the held keys of each player to their car, then updates the model"""
         if self.model.state != GameState.RACING:
             return
 
@@ -169,7 +179,8 @@ class GameController:
             self.apply_input(car, handler.get_inputs())
         self.model.update()
 
-    def apply_input(self, car, player_input) -> None:
+    def apply_input(self, car: Car, player_input: dict) -> None:
+        """Calls the Car method of each action pressed by the player (see InputHandler.get_inputs)"""
         if player_input['accelerate']:
             car.accelerate()
         if player_input['reverse']:
@@ -182,9 +193,11 @@ class GameController:
             car.turn(-1)      # -1 = right
 
     def render(self) -> None:
+        """Asks the view to draw the current state of the model"""
         self.view.draw(self.model)
 
     def quit(self) -> None:
+        """Stops the loop and closes the game"""
         self.running = False
         pygame.quit()
         sys.exit()

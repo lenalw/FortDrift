@@ -13,8 +13,7 @@ class Circuit:
     @classmethod
     def from_file(cls, path) -> "Circuit":
         """Builds a circuit from a text file, one letter per tile.
-        A block letter (start, finish, boost...) is placed on a road tile
-        ~~ IDK if its the best implementation, I'm mainly doing this to test my view ~~"""
+        A block letter (start, finish, boost...) is placed on a road tile"""
         grid = []
         with open(path) as file:
             for row_idx, line in enumerate(file.read().splitlines()):

@@ -12,8 +12,8 @@ from view.asset_manager import AssetManager
 
 
 def format_time(frames: int) -> str:
-    """Returns a number of frames as a time (mm.ss.tt)"""
-    #the model counts frames nd there are FPS frames in one second
+    """Returns a number of frames as a time (mm:ss.d)"""
+    #the model counts frames and there are FPS frames in one second
     seconds = frames / FPS
     minutes = int(seconds // 60)
     seconds = seconds % 60

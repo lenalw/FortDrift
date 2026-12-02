@@ -133,12 +133,14 @@ class GameModel:
         terrain_name = tile.terrain if tile else "void"
         return get_terrain(terrain_name)
 
-    def change_circuit(self, direction):
+    def change_circuit(self, direction: int) -> None:
+        """Selects the next (+1) or previous (-1) circuit, looping at the ends"""
         self.circuit_index = (self.circuit_index + direction) % len(self.circuit_names)
 
-
-    def get_circuit_name(self):
+    def get_circuit_name(self) -> str:
+        """Returns the name of the selected circuit (file name without ".txt")"""
         return self.circuit_names[self.circuit_index]
 
-    def get_circuits(self) : 
+    def get_circuits(self) -> list[str]:
+        """Returns the names of every circuit found in circuits/"""
         return self.circuit_names

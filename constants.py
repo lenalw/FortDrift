@@ -181,4 +181,4 @@ BLOCK_COLORS = {
     "finish_dark": (20, 20, 20),
     "start": (240, 240, 240),
 }
-FINISH_SQUARES = 4 #the finish tile is a 4x4 checkerboard ~~ for now
+FINISH_SQUARES = 4 #the finish tile is a 4x4 checkerboard

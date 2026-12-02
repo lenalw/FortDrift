@@ -4,10 +4,13 @@ from model.car import Car
 from view.asset_manager import AssetManager
 
 class CarSprite:
+    """Draws one car of the model with the image of its design, turned by its angle"""
+
     def __init__(self, assets: AssetManager, car: Car) -> None:
+        """Loads and scales the image of car.design once, raises ValueError if it does not exist"""
         # car images point up, but angle 0 means facing right in the model
         img = assets.get("cars/" + car.design)
-        if img is None : 
+        if img is None :
             raise ValueError (f"The design {car.design} is not found.")
         img = pygame.transform.smoothscale(img, (CAR_WIDTH, CAR_HEIGHT))
         image = pygame.transform.rotate(img, -90)
@@ -17,6 +20,7 @@ class CarSprite:
 
 
     def draw(self, screen: pygame.Surface) -> None:
+        """Draws the car at its position in the model, turned by car.angle"""
         angle = self.car.angle
         x = self.car.x
         y = self.car.y
