@@ -69,6 +69,14 @@ view/game*view.py: AI wrote some of the docstrings of GameView (the class, **ini
 
 `view/hud.py`: the HUD has a lot of visual elements, so I asked AI to guide me step by step to code it (layout, panels, speed bar, car icon). AI wrote only the checkpoint flags: one flag per checkpoint, grey until it is crossed, then green and waving (the two images `flag_green_1` / `flag_green_2` shown one after the other)
 
+`view/game_view.py`: AI added the floating winner car on the end screen (the car goes slowly up and down with `math.sin`)
+
+`view/theme.py` and `view/city_theme.py`: I designed and coded the first version of the theme system a while ago (an abstract `Theme` base class with one subclass per theme, one ground image per terrain). Later my needs evolved (several images per terrain, decor objects, city buildings), so I used AI to go faster: I explained to it in detail the render I wanted for each theme, and it acted as my instructor to improve these classes, guiding me step by step. AI also wrote some parts of the new code: loading several ground images per terrain and the decor objects (`THEME_TILES`, `THEME_OBJECTS`)
+
+`constants.py` (`THEME_TILES`): I gave AI the information (which images to use for each terrain of each theme, and which ones should come out more often), and AI generated the `THEME_TILES` dictionary and its comments from it.
+
+Tile images (`assets/tiles/`, `assets/decor/`): the pixel art tiles and decor objects of the themes were generated with AI. I (Lena) was in charge of finding the images, and I first spent several days searching for free top-down assets on [OpenGameArt](https://opengameart.org/), [CraftPix](https://craftpix.net/), [itch.io](https://itch.io/) and [Kenney](https://kenney.nl/). I tested several packs and set up their tiles in the game, but I could not find anything I liked: it was almost impossible to find free, good-looking top-down images that matched our needs and had every terrain type the subject asks for (road, grass, dirt, ice, void...). I also looked on Pinterest, but the images there have no clear license, and we need assets with a free license. I even tried to draw the tiles myself, but I did not like the result. Since I had already lost a lot of time on this, I decided to generate the tiles with AI.
+
 ## Sabby
 
 Car physics, terrains, controls and HUD: Claude (Anthropic) was used as a tutor and helper.
