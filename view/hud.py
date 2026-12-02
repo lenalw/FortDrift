@@ -114,7 +114,8 @@ class Hud:
         # 3rd line of the panel, under the name and the lap: hearts, then the item
         self._draw_hearts(screen, car, panel.x + 60, panel.bottom - HEART_SIZE - 6)
         self._draw_item(screen, race, player, panel.x + 220, panel.bottom - ITEM_ICON_SIZE - 4)
-    
+        traps = self.small_font.render(f"Traps: {race.traps_left[player]}", False, COLOR_HINT)
+        screen.blit(traps, (panel.x + 300, panel.bottom - ITEM_ICON_SIZE - 4))
     
     def _draw_speed(self, screen: pygame.Surface, car: Car, x: int, top: int, bottom: int) -> None:
         """Draws the speed in km/h and a bar under it, full at CAR_MAX_SPEED"""
