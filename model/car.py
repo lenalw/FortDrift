@@ -1,13 +1,11 @@
-import pygame
 import math
 from constants import (
-    CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE, CAR_BRAKE, CAR_MAX_REVERSE,CAR_TURN_SPEED,
-    CAR_MAX_SPEED, CAR_REVERSE_ACCELERATION,CAR_COLLISION_RADIUS, WALL_BOUNCE, CAR_AIR_DRAG, HANDBRAKE_GRIP,
+    CAR_ACCELERATION, TILE_SIZE, CAR_BRAKE, CAR_MAX_REVERSE, CAR_TURN_SPEED,
+    CAR_MAX_SPEED, CAR_REVERSE_ACCELERATION, CAR_COLLISION_RADIUS, WALL_BOUNCE, CAR_AIR_DRAG, HANDBRAKE_GRIP,
     CARS_BOUNCE, MIN_TURN_SPEED, FULL_TURN_SPEED, MAX_HEALTH, MIN_SPEED_FACTOR, WALL_DAMAGE,
     CAR_HIT_DAMAGE, MIN_HIT_SPEED
 )
-
-from model.terrain import Terrain, get_terrain # need to import for car physics in controller 
+from model.terrain import Terrain, get_terrain
 
 
 class Car:
@@ -22,26 +20,27 @@ class Car:
     mass: float = 1.0                        # in a car-to-car hit, the lighter car is pushed more
 
     def __init__(self, start_col: int, start_row: int, design: str = "sedan/orange"):
-        # design is the car image name relative to assets/cars/
-        # ex: "sedan/orange"
+        """Places the car at the center of a tile, stopped and pointing right.
+        design is the car image name relative to assets/cars/, ex: "sedan/orange"."""
         self.design = design
         self.x = start_col * TILE_SIZE + TILE_SIZE // 2
         self.y = start_row * TILE_SIZE + TILE_SIZE // 2
         self.vx: float = 0.0   # velocity in pixels per frame: where the car is actually going
         self.vy: float = 0.0
         self.angle: float = 0.0   # heading in degrees: where the car is pointing
-        self.terrain: Terrain = get_terrain("road") # car gets terrain type
+        self.terrain: Terrain = get_terrain("road")   # terrain under the car, updated every frame
         self.is_drifting: bool = False   # True while the tires slide sideways
-        # self.sprite = self.build_sprite()
         self.slip: float = 0.0   # sideways speed / grip limit: above 1 the tires slide
-        self.is_braking: bool = False   # set by brake(), used once by update() -> implementing drifting with brake applied
+        self.is_braking: bool = False   # set by brake(), used once by update() for the handbrake drift
         self.health: float = MAX_HEALTH   # HP: lost when hitting walls, cars or obstacles
 
-    def get_forward_vector(self) -> tuple[float, float]: # the unit vector pointing along the car's heading, in screen coordinates
+    def get_forward_vector(self) -> tuple[float, float]:
+        """Unit vector pointing along the car's heading, in screen coordinates."""
         rad = math.radians(self.angle)
         return math.cos(rad), -math.sin(rad)   # minus because screen y points down
 
-    def get_forward_speed(self) -> float: # Part of the velocity along the heading (negative = moving backward)
+    def get_forward_speed(self) -> float:
+        """Part of the velocity along the heading (negative = moving backward)."""
         fx, fy = self.get_forward_vector()
         return self.vx * fx + self.vy * fy
 
@@ -50,17 +49,20 @@ class Car:
         fx, fy = self.get_forward_vector()
         return self.vx * fy - self.vy * fx
 
-    def set_velocity(self, forward: float, sideways: float) -> None: # Rebuilds vx, vy from a part along the heading and a part across it
+    def set_velocity(self, forward: float, sideways: float) -> None:
+        """Rebuilds vx, vy from a part along the heading and a part across it."""
         fx, fy = self.get_forward_vector()
         self.vx = forward * fx + sideways * fy
         self.vy = forward * fy - sideways * fx
 
-    @property # Speed along the heading, kept so other code can read car.speed
+    @property
     def speed(self) -> float:
+        """Speed along the heading, so other code can simply read car.speed."""
         return self.get_forward_speed()
 
-    @speed.setter # Setting car.speed points the whole velocity along the heading (no sliding)
+    @speed.setter
     def speed(self, value: float) -> None:
+        """Setting car.speed points the whole velocity along the heading (no sliding)."""
         self.set_velocity(value, 0.0)
 
     def take_damage(self, amount: float) -> None:
@@ -80,15 +82,19 @@ class Car:
         health_ratio = self.health / MAX_HEALTH   # 1.0 = new car, 0.0 = broken car
         return CAR_MAX_SPEED * (MIN_SPEED_FACTOR + (1 - MIN_SPEED_FACTOR) * health_ratio)
 
-    def accelerate(self) -> None: # Engine pushes the car forward, up to its top speed
+    def accelerate(self) -> None:
+        """The engine pushes the car forward, up to its top speed."""
         forward = min(self.get_forward_speed() + self.acceleration * self.terrain.traction, self.get_max_speed())
         self.set_velocity(forward, self.get_sideways_speed())
 
-    def reverse(self) -> None: # Engine pushes the car backward, weaker and slower than forward
+    def reverse(self) -> None:
+        """The engine pushes the car backward, weaker and slower than forward."""
         forward = max(self.get_forward_speed() - CAR_REVERSE_ACCELERATION * self.terrain.traction, -CAR_MAX_REVERSE)
         self.set_velocity(forward, self.get_sideways_speed())
 
-    def brake(self) -> None: # Slows the car down toward 0 without ever changing its direction
+    def brake(self) -> None:
+        """Slows the car down toward 0 without ever changing its direction.
+        Also lowers the grip for this frame, so braking while turning makes the car drift."""
         self.is_braking = True
         forward = self.get_forward_speed()
         force = self.brake_force * self.terrain.traction
@@ -98,8 +104,9 @@ class Car:
             forward = min(forward + force, 0.0)
         self.set_velocity(forward, self.get_sideways_speed())
 
-    def turn(self, direction: int) -> None: # new: should prevent turning of stopped car
-        """Steers the car. Weaker at low speed, impossible when the car is almost stopped."""
+    def turn(self, direction: int) -> None:
+        """Steers the car (+1 = left, -1 = right).
+        Weaker at low speed, impossible when the car is almost stopped."""
         forward = self.get_forward_speed()
         if abs(forward) < MIN_TURN_SPEED:
             return                                            # (almost) stopped: no turning
@@ -112,16 +119,14 @@ class Car:
         terrain_at(x, y) returns the Terrain at any pixel position of the circuit."""
         self.terrain = terrain_at(self.x, self.y)  # remembered so accelerate/brake use its traction
         forward = self.get_forward_speed() * self.terrain.ground_friction
-        sideways = self.get_sideways_speed() # now has sideways speed 
+        sideways = self.get_sideways_speed()
+
         limit = self.terrain.drift_threshold * self.grip
-        
         if self.is_braking:
             limit *= HANDBRAKE_GRIP   # braking locks the wheels: less grip, easier drift
-            
         self.is_braking = False       # brake() must be called again next frame
         self.slip = abs(sideways) / limit if limit > 0 else 0.0
 
-        
         # grip or drift: the tires can only cancel a small sideways speed
         if abs(sideways) < limit:
             sideways = 0.0
@@ -138,7 +143,8 @@ class Car:
 
         self.move(terrain_at)
 
-    def move(self, terrain_at) -> None: # moves the car by its velocity, one axis at a time, bouncing off solid terrain.
+    def move(self, terrain_at) -> None:
+        """Moves the car by its velocity, one axis at a time, bouncing off solid terrain."""
         # horizontal: look at the edge of the car on the side it is moving to
         edge_x = self.x + self.vx + math.copysign(CAR_COLLISION_RADIUS, self.vx)
         if terrain_at(edge_x, self.y).is_solid:
@@ -155,7 +161,6 @@ class Car:
         else:
             self.y += self.vy
 
-  
     def collide_with(self, other: "Car", terrain_at) -> None:
         """Bounce between two cars: they exchange speed along the line between their centers,
         the lighter car is pushed more. A side hit can make a car drift (see update)."""
@@ -184,27 +189,12 @@ class Car:
         # both cars are damaged by the hit
         self.take_damage(impulse * CAR_HIT_DAMAGE)
         other.take_damage(impulse * CAR_HIT_DAMAGE)
-    
-    
+
     def push(self, dx: float, dy: float, terrain_at) -> None:
         """Moves the car by (dx, dy) unless that would put it inside solid terrain."""
         if not terrain_at(self.x + dx, self.y + dy).is_solid:
             self.x += dx
             self.y += dy
-
-
-## ~~ Lena : for now I'm commenting these but i'll delete them cuz the visuals are taken care of in /view/car_view c:
-
-    #def build_sprite(self) -> pygame.Surface:
-    #    surf = pygame.Surface((CAR_WIDTH, CAR_HEIGHT), pygame.SRCALPHA)
-    #    pygame.draw.rect(surf, (255, 0, 0), (0, 0, CAR_WIDTH,
-    #                     CAR_HEIGHT), border_radius=5)
-    #    return surf
-#
-    #def get_rotated_sprite(self) -> tuple[pygame.Surface, pygame.Rect]:
-    #    rotated = pygame.transform.rotate(self.sprite, -self.angle)
-    #    rect = rotated.get_rect(center=(int(self.x), int(self.y)))
-    #    return rotated, rect
 
 
 class Speedster(Car):
