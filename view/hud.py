@@ -107,6 +107,8 @@ class Hud:
 
         self._draw_compass(screen, car, panel.right - COMPASS_RADIUS - 10, panel.centery)
 
+        # 3rd line of the panel, under the name and the lap: hearts, then the item
+        self._draw_hearts(screen, car, panel.x + 60, panel.bottom - HEART_SIZE - 6)
     def _draw_speed(self, screen: pygame.Surface, car: Car, x: int, top: int, bottom: int) -> None:
         """Draws the speed in km/h and a bar under it, full at CAR_MAX_SPEED"""
         speed = car.get_forward_speed()
@@ -201,8 +203,24 @@ class Hud:
             else:
                 flag = self.grey_flags[0] #not crossed yet: the grey flag doesn't move
             screen.blit(flag, (x + k * step, y + 2))
-
+   
+   
+    def _draw_hearts(self, screen: pygame.Surface, car: Car, x: int, y: int) -> None:
+        """Draws the HP of the car as NB_HEARTS hearts: full, partly full or empty (dark)"""
+        if self.heart is None:
+            return
+        hp_per_heart = MAX_HEALTH / NB_HEARTS
+        for k in range(NB_HEARTS):
+            heart_x = x + k * (HEART_SIZE + ICON_GAP)
+            screen.blit(self.empty_heart, (heart_x, y))
+            # how full this heart is: 1 = full, 0.5 = half, 0 = empty
+            fill = min(max((car.health - k * hp_per_heart) / hp_per_heart, 0.0), 1.0)
+            if fill > 0:
+                # only the left part of the full heart is drawn over the empty one
+                screen.blit(self.heart, (heart_x, y), area=(0, 0, round(HEART_SIZE * fill), HEART_SIZE))
     #helper functions
+   
+   
     def _load_small_icon(self, name: str, size: int = SMALL_ICON_SIZE) -> pygame.Surface | None:
         """Returns the image assets/<name>.png scaled to size x size, or None if there is no image"""
         image = self.assets.get(name)
