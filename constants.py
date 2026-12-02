@@ -111,7 +111,8 @@ TRAP_RADIUS = 20             # a car closer than this to a banana drives on it
 DROP_DISTANCE = 40           # banana and bomb are dropped this far behind the car
 TRACK_OBJECT_SIZE = 32       # size of a banana or a bomb drawn on the track
 STAR_BLINK_MS = 100          # the golden circle of the star blinks every STAR_BLINK_MS
-
+MAX_TRAPS = 3                # traps (banana, bomb, oil) each player can drop during a race
+OIL_SLIDE = 0.5              # sideways speed given by an oil slick, as a fraction of the forward speed
 
 # --- Colors terrain ---
 TERRAIN_TYPES = {"road": (80, 80, 90), "grass": (60, 140, 60), "dirt": (120, 85, 50), "ice": (185, 225, 245), "void": (0, 0, 0), "wall": (40, 40, 40), "tree" : (60, 200, 60), "water" : (40, 40, 140)}
