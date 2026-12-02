@@ -1,3 +1,4 @@
+import math
 import pygame
 from constants import (
     WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE, HUD_HEIGHT,
@@ -14,7 +15,7 @@ from view.car_view import CarSprite
 from view.forest_theme import ForestTheme
 from view.city_theme import CityTheme
 from view.theme import Theme
-from view.hud import Hud
+from view.hud import Hud, format_time
 from view.skid_marks import SkidMarks   # ~~ Sabby : skid marks, fading tire marks while drifting (test feature, see view/skid_marks.py)
 
 class GameView:
@@ -363,12 +364,19 @@ class GameView:
         self._draw_hint("Left/Right : choose   ·   Enter : confirm   ·   Esc : back to the race")
 
     def _draw_finished(self, model: GameModel) -> None:
-        """Draws the end screen of the race: the frozen race under a dark layer and a big title"""
+        """Draws the end screen of the race: a big title, the winner on the left
+        and the other player on the right"""
         self.screen.blit(self.dark_overlay, (0, 0))
 
         winner = model.race.winner
+        loser = 1 - winner #only 2 players: 0 -> 1 and 1 -> 0
 
         self._draw_winner_title(model.players[winner].name)
+
+        cx = WINDOW_WIDTH // 2
+        # (player, x center of their panel, is it the winner)
+        for player, x, is_winner in [(winner, cx - 220, True), (loser, cx + 220, False)]:
+            self._draw_result(model, player, x, is_winner)
 
         self._draw_hint("Enter : back to menu")
 
@@ -392,6 +400,66 @@ class GameView:
             #flipped so the right flag looks at the title too
             right_flag = pygame.transform.flip(flag, True, False)
             self.screen.blit(right_flag, right_flag.get_rect(midleft=(title_rect.right + 20, 150)))
+
+    def _draw_result(self, model: GameModel, player: int, cx: int, is_winner: bool) -> None:
+        """Draws the result panel of one player: car, name, total time or laps done, and the time of each lap.
+        The winner has a blinking border and a floating car"""
+        panel = pygame.Rect(0, 0, 400, 480)
+        panel.center = (cx, 470)
+
+        if is_winner:
+            pygame.draw.rect(self.screen, COLOR_PANEL, panel, border_radius=8)
+            #the border switches between the accent color and white
+            if (pygame.time.get_ticks() // 400) % 2 == 0:
+                border_color = COLOR_ACCENT
+            else:
+                border_color = COLOR_TEXT
+            pygame.draw.rect(self.screen, border_color, panel, 4, border_radius=8)
+            label, label_color = "WINNER", COLOR_ACCENT
+            # sin goes from -1 to 1 and back: the car goes up and down by 3 pixels
+            float_y = math.sin(pygame.time.get_ticks() / 300) * 3
+        else:
+            self._draw_box(panel, False)
+            label, label_color = "2nd", COLOR_HINT
+            float_y = 0
+
+        label_surf = self.font.render(label, False, label_color)
+        self.screen.blit(label_surf, label_surf.get_rect(center=(cx, panel.y + 30)))
+
+        car_image = self._get_car_image(model.cars[player].design)
+        if car_image is not None:
+            self.screen.blit(car_image, car_image.get_rect(center=(cx, panel.y + 130 + float_y)))
+
+        name_surf = self.font.render(model.players[player].name, False, COLOR_TEXT)
+        self.screen.blit(name_surf, name_surf.get_rect(center=(cx, panel.y + 235)))
+
+        if is_winner:
+            # the race stops when the winner finishes, so race_frames is their total time
+            info = f"Time : {format_time(model.race_frames)}"
+            info_color = COLOR_ACCENT
+        else:
+            info = f"Laps : {len(model.lap_end_frames[player])}/{model.race.total_laps}"
+            info_color = COLOR_TEXT
+        info_surf = self.font.render(info, False, info_color)
+        self.screen.blit(info_surf, info_surf.get_rect(center=(cx, panel.y + 275)))
+
+        self._draw_lap_times(model, player, cx, panel.y + 320)
+
+    def _draw_lap_times(self, model: GameModel, player: int, cx: int, y: int) -> None:
+        """Draws the time of each finished lap of a player, one per line, from y going down"""
+        lap_ends = model.lap_end_frames[player]
+        if len(lap_ends) == 0:
+            no_lap = self.hint_font.render("No lap finished", False, COLOR_HINT)
+            self.screen.blit(no_lap, no_lap.get_rect(center=(cx, y)))
+            return
+
+        # time of each lap = end of this lap - end of the previous one (0 for the first lap)
+        lap_start = 0
+        for i, lap_end in enumerate(lap_ends):
+            lap_surf = self.hint_font.render(f"Lap {i + 1} : {format_time(lap_end - lap_start)}", False, COLOR_HINT)
+            self.screen.blit(lap_surf, lap_surf.get_rect(center=(cx, y)))
+            lap_start = lap_end
+            y += 24
 
     #helper functions
     def _get_preview(self, circuit_name: str) -> pygame.Surface | None:
