@@ -5,6 +5,7 @@ from model.circuit import Circuit
 from model.race import Race
 from model.terrain import get_terrain
 from model.player import Player
+from model.track_object import TrackObject
 
 class GameModel:
     """Holds the state of the game: current screen, chosen circuit and the cars of the players"""
@@ -35,7 +36,8 @@ class GameModel:
         self.lap_end_frames: list[list[int]] = [[], []]
         # frames left before the start, during the 3, 2, 1
         self.countdown_frames: int = 0
-
+        # bananas and bombs dropped on the track by the items
+        self.track_objects: list[TrackObject] = []
 
     def load_circuit(self, name: str = "classic") -> None:
         """Loads circuits/<name>.txt and places the cars on it"""
@@ -45,7 +47,7 @@ class GameModel:
         self.race = Race(self.circuit.nb_checkpoints, start_tiles, self.nb_laps)
         self.race_frames = 0
         self.lap_end_frames = [[], []]
-
+        self.track_objects = []
 
     def load_car_catalogue(self) -> dict[str, list[str]]:
         """Reads the car types and their colors from assets/cars/<type>/<color>.png
@@ -121,7 +123,10 @@ class GameModel:
             # the race has one more lap than we saved: this lap just ended, keep its time
             if self.race.laps[player] > len(self.lap_end_frames[player]):
                 self.lap_end_frames[player].append(self.race_frames)
-
+        
+        
+        self.update_items()
+        
         #car-to-car collision, once both cars have moved
         if len(self.cars) == 2:
             self.cars[0].collide_with(self.cars[1], self.get_terrain_at)
@@ -144,7 +149,22 @@ class GameModel:
     def get_countdown_number(self) -> int:
         """Number to show during the countdown: 3, then 2, then 1."""
         return math.ceil(self.countdown_frames / FPS)
+    def update_items(self) -> None:
+        """Counts down the stars and updates the bananas and bombs, removing the finished ones."""
+        for car in self.cars:
+            if car.invincible_frames > 0:
+                car.invincible_frames -= 1
+        for track_object in self.track_objects:
+            track_object.update(self.cars)
+        self.track_objects = [obj for obj in self.track_objects if not obj.is_done]
 
+    def use_item(self, player: int) -> None:
+        """Uses the item held by the player, when they press their item key."""
+        if self.state != GameState.RACING or self.race is None:
+            return
+        item = self.race.take_item(player)
+        if item is not None:
+            item.use(player, self)
 
     def filter_input(self, player: int, player_input: dict) -> dict:
         """Returns the input of a player without the actions forbidden by special blocks."""
