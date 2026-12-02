@@ -93,7 +93,13 @@ class GameView:
             image = self.assets.get(f"items/{name}")
             if image is not None:
                 self.item_images[name] = pygame.transform.scale(image, (TRACK_OBJECT_SIZE, TRACK_OBJECT_SIZE))
+        
+        oil = self.assets.get("blocks/oil")
+        if oil is not None:
+            self.item_images["oil"] = pygame.transform.scale(oil, (TRACK_OBJECT_SIZE, TRACK_OBJECT_SIZE))
         self.explosion_image = self.assets.get("items/fire")
+        
+        
         if self.explosion_image is not None:
             self.explosion_image = pygame.transform.scale(self.explosion_image, (2 * BOMB_RADIUS, 2 * BOMB_RADIUS))
         
@@ -460,7 +466,7 @@ class GameView:
             (self._rule_icon(["void", "->", "checkpoint"]),
              "Fall in the void and you go back to your last checkpoint"),
             (self._rule_icon(["grass", "ice"]), "Brake while turning to drift, grass and ice are slippery"),
-            (self._bump_icon(designs), "Bump into the other car to push it away"),
+            (self._bump_icon(designs), "Bumps cost hearts. Drop traps: X C V / I O P (3 per race)"),
             (self._rule_icon(["boost", "oil", "steering_lock", "barrel"]),
              "Boost: faster, oil: slide, locks: no steer / brake / gas, barrel: hurts"),
         ]
