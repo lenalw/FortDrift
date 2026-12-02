@@ -126,6 +126,15 @@ class GameModel:
         if self.race.is_finished():
             self.state = GameState.FINISHED
 
+
+    def filter_input(self, player: int, player_input: dict) -> dict:
+        """Returns the input of a player without the actions forbidden by special blocks."""
+        if self.race is None:
+            return player_input
+        return {action: pressed and not self.race.is_blocked(player, action)
+                for action, pressed in player_input.items()}
+    
+    
     def respawn_player(self, player: int) -> None:
         """Sends a player back to its last checkpoint, when they press their respawn key."""
         if self.state == GameState.RACING and self.race is not None:
