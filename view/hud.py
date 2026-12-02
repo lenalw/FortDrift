@@ -4,7 +4,8 @@ from constants import (
     FONT_PATH, FONT_SIZE, HINT_FONT_SIZE, WINDOW_WIDTH, HUD_HEIGHT, CAR_MAX_SPEED, FPS, TIMER_WIDTH,
     COLOR_BG, COLOR_PANEL, COLOR_PANEL_BORDER, COLOR_TEXT, COLOR_ACCENT, COLOR_HINT,
     HUD_MARGIN, ICON_HEIGHT, SPEED_TO_KMH, SPEED_BAR_WIDTH, COMPASS_RADIUS, COLOR_DRIFT,
-    FLASH_MS, SMALL_ICON_SIZE, ICON_GAP, CHECKPOINT_AREA, FLAG_WAVE_MS
+    FLASH_MS, SMALL_ICON_SIZE, ICON_GAP, CHECKPOINT_AREA, FLAG_WAVE_MS, MAX_HEALTH, NB_HEARTS, HEART_SIZE,
+    ITEM_ICON_SIZE
 )
 from model.car import Car
 from model.race import Race
@@ -41,6 +42,15 @@ class Hud:
             self.grey_flags.append(self._load_small_icon(f"items/flag_gray_{i}"))
         self.lap_icon = self._load_small_icon("items/checkered")
 
+        # full heart, and a dark copy of it for the HP already lost
+        self.heart = self._load_small_icon("items/heart", HEART_SIZE)
+        self.empty_heart = None
+        if self.heart is not None:
+            self.empty_heart = self.heart.copy()
+            # multiplying the colors by 70/255 darkens the heart but keeps its transparent background
+            self.empty_heart.fill((70, 70, 70), special_flags=pygame.BLEND_RGB_MULT)
+    
+    
     def draw(self, screen: pygame.Surface, cars: list[Car], player_names: list[str], race: Race, race_frames: int) -> None:
         """Draws the band: player 1 on the left, the race time in the middle, player 2 on the right (like on the keyboard)"""
         pygame.draw.rect(screen, COLOR_BG, (0, 0, WINDOW_WIDTH, HUD_HEIGHT))
@@ -193,13 +203,13 @@ class Hud:
             screen.blit(flag, (x + k * step, y + 2))
 
     #helper functions
-    def _load_small_icon(self, name: str) -> pygame.Surface | None:
-        """Returns the image assets/<name>.png scaled to SMALL_ICON_SIZE, or None if there is no image"""
+    def _load_small_icon(self, name: str, size: int = SMALL_ICON_SIZE) -> pygame.Surface | None:
+        """Returns the image assets/<name>.png scaled to size x size, or None if there is no image"""
         image = self.assets.get(name)
         if image is None:
             return None
         # scale and not smoothscale: pixel art images, smoothscale would make them blurry
-        return pygame.transform.scale(image, (SMALL_ICON_SIZE, SMALL_ICON_SIZE))
+        return pygame.transform.scale(image, (size, size))
 
     def _get_icon(self, design: str) -> pygame.Surface | None:
         """Returns the image of the car design scaled to ICON_HEIGHT, or None if there is no
