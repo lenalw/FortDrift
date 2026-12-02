@@ -156,6 +156,17 @@ THEME_OBJECTS = {
 }
 PIXEL_SCALE = TILE_SIZE // 32 #the images are drawn for 32 px tiles, so x2 with our 64 px tiles
 
+# multi-tile buildings of the city theme: image name in decor/city/ -> (width, height) in tiles
+CITY_BUILDINGS = {
+    "building_flat_3x3": (3, 3),
+    "house_gray_3x2": (3, 2),
+    "house_red_2x2": (2, 2),
+    "house_brown_2x2": (2, 2),
+    "building_flat_2x2": (2, 2),
+}
+CITY_BUILDING_GROUND = "sidewalk_1" #in tiles/city/, drawn under a building so its shadow falls on the sidewalk
+
+
 # --- terrain letters ---
 LETTER_TO_TERRAIN = {"R": "road", "G": "grass", "D": "dirt", "I": "ice", "V": "void", "W": "wall", "T": "tree", "~": "water"}
 
