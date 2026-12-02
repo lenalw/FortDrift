@@ -4,7 +4,7 @@ from constants import (
     WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE, HUD_HEIGHT,
     COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER,
     COLOR_HINT, GameState, FONT_PATH, FONT_SIZE, HINT_FONT_SIZE, TERRAIN_TYPES,
-    PREVIEW_WIDTH, PREVIEW_HEIGHT, CAR_PREVIEW_HEIGHT, BIG_FONT_SIZE, FLAG_WAVE_MS,
+    PREVIEW_WIDTH, PREVIEW_HEIGHT, HUD_MARGIN, TIMER_WIDTH, COMPASS_RADIUS, CAR_PREVIEW_HEIGHT, BIG_FONT_SIZE, FLAG_WAVE_MS,
     FINISH_FLAG_SIZE, MIN_LAPS, MAX_LAPS, FPS, GO_SECONDS, COUNTDOWN_FONT_SIZE
 )
 from model.car import Car
@@ -103,7 +103,8 @@ class GameView:
         self.circuit_renderer.theme = theme
 
     def draw(self, model: GameModel) -> None:
-        """Draws the screen that matches model.state, then shows it"""
+        """Draws the screen that matches model.state (the controller then shows it in the window)"""
+        # ~~ Sabby : pygame.display.flip() moved from the end of this method to GameController.render (window fit fix)
         self.screen.fill(COLOR_BG)
         if model.state == GameState.MENU:
             self._draw_menu(model)
@@ -140,7 +141,6 @@ class GameView:
             # same idea as the pause: the end of the race stays visible behind the results
             self._draw_racing(model)
             self._draw_finished(model)
-        pygame.display.flip()
 
     def _draw_menu(self, model: GameModel) -> None:
         """Draws the main menu: the game title and the Play / Quit buttons"""
@@ -421,7 +421,7 @@ class GameView:
         cy = WINDOW_HEIGHT // 2
         self.screen.blit(self.dark_overlay, (0, 0))
 
-        window = pygame.Rect(0, 0, 900, 720)
+        window = pygame.Rect(0, 0, 900, 830)
         window.center = (cx, cy)
         self._draw_box(window, False)
 
@@ -450,6 +450,7 @@ class GameView:
                                card_width, RULE_CARD_HEIGHT)
             self._draw_rule_card(i + 1, icon, text, card)
         y = window.top + 65 + 2 * (RULE_CARD_HEIGHT + RULE_CARD_GAP)
+        y = self._draw_hud_preview(model, window, y)
 
         # one keyboard map per player, on the same side as their HUD panel and their keys
         y_top = y + 22
@@ -460,6 +461,40 @@ class GameView:
 
         hint = self.hint_font.render("Enter : start   ·   Esc : back", False, COLOR_HINT)
         self.screen.blit(hint, hint.get_rect(center=(cx, window.bottom - 30)))
+
+    def _draw_hud_preview(self, model: GameModel, window: pygame.Rect, top: int) -> int:
+        """Draws the real HUD band, a bit smaller, with a caption under each part of player 1's panel.
+        Returns the y just under the captions"""
+        band = pygame.Surface((WINDOW_WIDTH, HUD_HEIGHT))
+        self.hud.draw(band, model.cars, [player.name for player in model.players], model.race, 0)
+        scale = (window.width - 40) / WINDOW_WIDTH
+        band = pygame.transform.smoothscale(band, (int(WINDOW_WIDTH * scale), int(HUD_HEIGHT * scale)))
+        left = window.left + 20
+        self.screen.blit(band, (left, top))
+
+        # x of each part in the HUD band (see Hud._draw_panel), caption under it
+        panel_x = HUD_MARGIN
+        panel_right = (WINDOW_WIDTH - TIMER_WIDTH) // 2 - HUD_MARGIN
+        # (x, caption, level): captions next to each other go on 2 levels so they don't overlap
+        parts = [
+            (panel_x + 110, "lap", 0),
+            (panel_x + 215, "speed", 1),
+            (panel_x + 330, "grip / flags", 0),
+            (panel_right - COMPASS_RADIUS - 10, "direction", 1),
+            (WINDOW_WIDTH // 2, "race time", 0),
+        ]
+        band_bottom = top + band.get_height()
+        for x, caption, level in parts:
+            x = left + int(x * scale)
+            caption_y = band_bottom + 8 + level * 20
+            pygame.draw.line(self.screen, COLOR_HINT, (x, band_bottom - 4), (x, caption_y))
+            caption_surf = self.small_font.render(caption, False, COLOR_HINT)
+            self.screen.blit(caption_surf, caption_surf.get_rect(midtop=(x, caption_y)))
+
+        note = self.small_font.render("grey flag = checkpoint still to cross   ·   green flag = crossed this lap",
+                                      False, COLOR_TEXT)
+        self.screen.blit(note, note.get_rect(midtop=(window.centerx, band_bottom + 54)))
+        return band_bottom + 70
 
     def _draw_rule_card(self, number: int, icon: pygame.Surface, text: str, rect: pygame.Rect) -> None:
         """Draws one rule of the rules window: its number, its picture on top and its text under it"""

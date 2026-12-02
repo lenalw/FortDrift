@@ -15,6 +15,7 @@ HUD_HEIGHT = 80 #band above the circuit during the race (names, laps, speed)
 WINDOW_WIDTH = 1024
 # the circuit (12 rows of 64 px) plus the HUD band, so the HUD never hides the track
 WINDOW_HEIGHT = GRID_ROWS * TILE_SIZE + HUD_HEIGHT
+WINDOW_MARGIN = 100  # pixels left free around the window on a small screen (title bar, taskbar), Sabby: window fit fix
 
 CAR_ACCELERATION = 0.05
 CAR_REVERSE_ACCELERATION = 0.03   # reversing is weaker than going forward

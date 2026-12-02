@@ -1,7 +1,8 @@
-import pygame
+import os
 import sys
+import pygame
 from constants import (
-    WINDOW_WIDTH, WINDOW_HEIGHT, FPS,
+    WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_MARGIN, FPS, COLOR_BG,
     GameState
 )
 from model.car import Car
@@ -15,14 +16,33 @@ class GameController:
 
     def __init__(self) -> None:
         """Creates the window, the model, the view and one input handler per player"""
-        # the game is always drawn in WINDOW_WIDTH x WINDOW_HEIGHT, SCALED stretches it to the window size
-        # (keeping the proportions) and RESIZABLE lets the player resize the window
-        self.screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SCALED | pygame.RESIZABLE)
+        # ~~ Sabby : WINDOW FIT FIX
+        # The game (1024 x 848) was taller than my laptop screen (1280 x 720), so the HUD at the top
+        # was hidden. SCALED could not make the window smaller than the game, so instead:
+        # the game is always drawn on self.screen (WINDOW_WIDTH x WINDOW_HEIGHT), then render()
+        # shrinks or stretches it to the window, so it fits any screen and the window can be resized.
+        # To undo it if you prefer the old version:
+        #   1. replace the 3 lines below (os.environ, set_mode, self.screen) with
+        #      self.screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SCALED | pygame.RESIZABLE)
+        #   2. in render(), keep only self.view.draw(self.model) and pygame.display.flip()
+        #   3. delete get_window_size() and WINDOW_MARGIN in constants.py (and the os import)
+        os.environ["SDL_VIDEO_CENTERED"] = "1"
+        pygame.display.set_mode(self.get_window_size(), pygame.RESIZABLE)
+        self.screen = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
         self.clock = pygame.time.Clock()
         self.model = GameModel()
         self.view = GameView(self.screen)
         self.input_handlers = [InputHandler(PLAYER_1_KEYS), InputHandler(PLAYER_2_KEYS)]  # one per player, same order as model.cars
         self.running = True
+
+    @staticmethod
+    def get_window_size() -> tuple[int, int]:
+        """Size of the window at the start: the game size, or smaller if the screen is too small
+        (ex: 1280 x 720 laptop), keeping the proportions so the HUD at the top stays visible"""
+        screen_width, screen_height = pygame.display.get_desktop_sizes()[0]
+        # leave room for the title bar of the window and the taskbar
+        scale = min(1.0, (screen_width - WINDOW_MARGIN) / WINDOW_WIDTH, (screen_height - WINDOW_MARGIN) / WINDOW_HEIGHT)
+        return int(WINDOW_WIDTH * scale), int(WINDOW_HEIGHT * scale)
 
     def run(self) -> None:
         """Repeats events -> update -> render at FPS frames per second until the game is closed"""
@@ -214,8 +234,18 @@ class GameController:
             car.turn(-1)      # -1 = right
 
     def render(self) -> None:
-        """Asks the view to draw the current state of the model"""
+        """Asks the view to draw the current state of the model, then shows it in the window"""
         self.view.draw(self.model)
+
+        # ~~ Sabby : window fit fix (see __init__), scale the game picture to the window,
+        # keeping its proportions (bands on the sides if needed)
+        window = pygame.display.get_surface()
+        window_width, window_height = window.get_size()
+        scale = min(window_width / WINDOW_WIDTH, window_height / WINDOW_HEIGHT)
+        picture = pygame.transform.smoothscale(self.screen, (int(WINDOW_WIDTH * scale), int(WINDOW_HEIGHT * scale)))
+        window.fill(COLOR_BG)   # bands on the sides in the game's background color
+        window.blit(picture, picture.get_rect(center=(window_width // 2, window_height // 2)))
+        pygame.display.flip()
 
     def quit(self) -> None:
         """Stops the loop and closes the game"""
