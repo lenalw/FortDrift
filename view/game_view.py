@@ -22,17 +22,19 @@ from view.skid_marks import SkidMarks
 # keyboard maps of the rules window: same layout for both players, only the keys change
 # (text on the key, action, column, row, width in keys)
 # keep them in sync with PLAYER_1_KEYS / PLAYER_2_KEYS in controller/input_handler.py
-def make_keyboard_map(gas: str, left: str, reverse: str, right: str, brake: str, respawn: str) -> list[tuple]:
-    """Places the keys of one player: gas on top, left / reverse / right under it, then brake and respawn"""
+def make_keyboard_map(gas: str, left: str, reverse: str, right: str, brake: str, respawn: str,
+                      item: str, traps: str) -> list[tuple]:
+    """Places the keys of one player: gas on top, left / reverse / right under it, then brake, respawn and item.
+    The trap keys are on the right of the gas key"""
     return [
-        (gas, "gas", 1, 0, 1),
+        (gas, "gas", 1, 0, 1), (traps, "banana / bomb / oil", 3, 0, 1.5),
         (left, "left", 0, 1, 1), (reverse, "reverse", 1, 1, 1), (right, "right", 2, 1, 1),
-        (brake, "brake / drift", 0, 2, 1.5), (respawn, "respawn", 1.5, 2, 1.5),
+        (brake, "brake / drift", 0, 2, 1.5), (respawn, "respawn", 1.5, 2, 1.5), (item, "item", 3, 2, 1.5),
     ]
 
 KEYBOARD_MAPS = [
-    make_keyboard_map("Z/W", "Q/A", "S", "D", "L Shift", "L Ctrl"),   # player 1 (AZERTY and QWERTY)
-    make_keyboard_map("UP", "LEFT", "DOWN", "RIGHT", "R Shift", "R Ctrl"),   # player 2
+    make_keyboard_map("Z/W", "Q/A", "S", "D", "L Shift", "L Ctrl", "Space", "X C V"),   # player 1 (AZERTY and QWERTY)
+    make_keyboard_map("UP", "LEFT", "DOWN", "RIGHT", "R Shift", "R Ctrl", "Enter", "I O P"),   # player 2
 ]
 # triangle of each arrow key, in units of 10 pixels from the center of the key
 ARROW_POINTS = {
