@@ -1,5 +1,5 @@
 import pygame
-from constants import CAR_HEIGHT, CAR_WIDTH, MAX_HEALTH
+from constants import CAR_HEIGHT, CAR_WIDTH
 from model.car import Car
 from view.asset_manager import AssetManager
 
@@ -30,20 +30,6 @@ class CarSprite:
         # the rotated img is bigger than the original so center it on the car position
         new_pos = turned.get_rect(center = (x, y))
         screen.blit(turned, new_pos)
-        self._draw_health_bar(screen, x, y)
 
 
-    def _draw_health_bar(self, screen: pygame.Surface, x: float, y: float) -> None:
-        """Draws a small HP bar above the car: green when healthy, then orange, then red."""
-        ratio = self.car.health / MAX_HEALTH
-        if ratio > 0.6:
-            color = (60, 220, 90)
-        elif ratio > 0.3:
-            color = (255, 160, 0)
-        else:
-            color = (230, 50, 50)
-        width, height = 36, 5
-        left = int(x - width // 2)
-        top = int(y - CAR_HEIGHT // 2 - 10)   # just above the car
-        pygame.draw.rect(screen, (20, 12, 36), (left - 1, top - 1, width + 2, height + 2))   # dark border
-        pygame.draw.rect(screen, color, (left, top, int(width * ratio), height))
+    
