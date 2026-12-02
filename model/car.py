@@ -3,7 +3,8 @@ import math
 from constants import (
     CAR_ACCELERATION, CAR_WIDTH, CAR_HEIGHT, TILE_SIZE, CAR_BRAKE, CAR_MAX_REVERSE,CAR_TURN_SPEED,
     CAR_MAX_SPEED, CAR_REVERSE_ACCELERATION,CAR_COLLISION_RADIUS, WALL_BOUNCE, CAR_AIR_DRAG, HANDBRAKE_GRIP,
-    CARS_BOUNCE, MIN_TURN_SPEED, FULL_TURN_SPEED
+    CARS_BOUNCE, MIN_TURN_SPEED, FULL_TURN_SPEED, MAX_HEALTH, MIN_SPEED_FACTOR, WALL_DAMAGE,
+    CAR_HIT_DAMAGE, MIN_HIT_SPEED
 )
 
 from model.terrain import Terrain, get_terrain # need to import for car physics in controller 
@@ -34,6 +35,7 @@ class Car:
         # self.sprite = self.build_sprite()
         self.slip: float = 0.0   # sideways speed / grip limit: above 1 the tires slide
         self.is_braking: bool = False   # set by brake(), used once by update() -> implementing drifting with brake applied
+        self.health: float = MAX_HEALTH   # HP: lost when hitting walls, cars or obstacles
 
     def get_forward_vector(self) -> tuple[float, float]: # the unit vector pointing along the car's heading, in screen coordinates
         rad = math.radians(self.angle)
@@ -61,8 +63,25 @@ class Car:
     def speed(self, value: float) -> None:
         self.set_velocity(value, 0.0)
 
+    def take_damage(self, amount: float) -> None:
+        """Removes HP from the car, never below 0."""
+        self.health = max(self.health - amount, 0.0)
+
+    def hit_wall(self, speed: float) -> None:
+        """Damages the car when it hits a wall at this speed (no damage for a soft touch)."""
+        self.take_damage(max(abs(speed) - MIN_HIT_SPEED, 0.0) * WALL_DAMAGE)
+
+    def repair(self) -> None:
+        """Gives the car all its HP back."""
+        self.health = MAX_HEALTH
+
+    def get_max_speed(self) -> float:
+        """Top speed of the car: full at MAX_HEALTH, MIN_SPEED_FACTOR of it at 0 HP."""
+        health_ratio = self.health / MAX_HEALTH   # 1.0 = new car, 0.0 = broken car
+        return CAR_MAX_SPEED * (MIN_SPEED_FACTOR + (1 - MIN_SPEED_FACTOR) * health_ratio)
+
     def accelerate(self) -> None: # Engine pushes the car forward, up to its top speed
-        forward = min(self.get_forward_speed() + self.acceleration * self.terrain.traction, CAR_MAX_SPEED)
+        forward = min(self.get_forward_speed() + self.acceleration * self.terrain.traction, self.get_max_speed())
         self.set_velocity(forward, self.get_sideways_speed())
 
     def reverse(self) -> None: # Engine pushes the car backward, weaker and slower than forward
@@ -123,6 +142,7 @@ class Car:
         # horizontal: look at the edge of the car on the side it is moving to
         edge_x = self.x + self.vx + math.copysign(CAR_COLLISION_RADIUS, self.vx)
         if terrain_at(edge_x, self.y).is_solid:
+            self.hit_wall(self.vx)   # the harder the hit, the more HP lost
             self.vx = -self.vx * WALL_BOUNCE
         else:
             self.x += self.vx
@@ -130,6 +150,7 @@ class Car:
         # vertical: same check, done separately so the car slides along walls
         edge_y = self.y + self.vy + math.copysign(CAR_COLLISION_RADIUS, self.vy)
         if terrain_at(self.x, edge_y).is_solid:
+            self.hit_wall(self.vy)
             self.vy = -self.vy * WALL_BOUNCE
         else:
             self.y += self.vy
@@ -160,7 +181,11 @@ class Car:
         self.vy -= impulse / self.mass * ny
         other.vx += impulse / other.mass * nx
         other.vy += impulse / other.mass * ny
-
+        # both cars are damaged by the hit
+        self.take_damage(impulse * CAR_HIT_DAMAGE)
+        other.take_damage(impulse * CAR_HIT_DAMAGE)
+    
+    
     def push(self, dx: float, dy: float, terrain_at) -> None:
         """Moves the car by (dx, dy) unless that would put it inside solid terrain."""
         if not terrain_at(self.x + dx, self.y + dy).is_solid:

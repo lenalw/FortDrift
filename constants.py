@@ -31,6 +31,12 @@ HANDBRAKE_GRIP = 0.5   # fraction of the grip limit kept while braking
 MIN_TURN_SPEED = 0.05    # below this speed the car can't turn (it is basically stopped)
 FULL_TURN_SPEED = 1.0    # from this speed the steering works at full strength
 
+# car health
+MAX_HEALTH = 100          # health of a new car
+MIN_SPEED_FACTOR = 0.5    # at 0 HP the car keeps half of its top speed, so it can still finish
+WALL_DAMAGE = 4           # HP lost per unit of speed above MIN_HIT_SPEED when hitting a wall
+MIN_HIT_SPEED = 1.0       # slower hits (scraping along a wall) do no damage
+CAR_HIT_DAMAGE = 3        # HP lost per unit of impulse when two cars hit each other
 class GameState:
     MENU = "menu"
     RACING = "racing"
@@ -171,8 +177,8 @@ CITY_BUILDING_GROUND = "sidewalk_1" #in tiles/city/, drawn under a building so i
 LETTER_TO_TERRAIN = {"R": "road", "G": "grass", "D": "dirt", "I": "ice", "V": "void", "W": "wall", "T": "tree", "~": "water"}
 
 LETTER_TO_BLOCK = {"C": "checkpoint", "F": "finish", "B": "boost", "1": "start_1", "2": "start_2",
-                   "S": "steering_lock", "K": "brake_lock", "E": "engine_off", "X": "reset"}
-
+                   "S": "steering_lock", "K": "brake_lock", "E": "engine_off", "X": "reset",
+                   "O": "barrel", "L": "oil", "H": "repair"}
 # --- Colors blocks (used when there is no image in assets/blocks/) ---
 BLOCK_COLORS = {
     "checkpoint": (0, 180, 255, 90), #4th value = transparency (0-255)
