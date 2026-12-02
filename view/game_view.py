@@ -113,7 +113,7 @@ class GameView:
             car.draw(self.track_surface)
         self.screen.blit(self.track_surface, (0, HUD_HEIGHT))
 
-        self.hud.draw(self.screen, model.cars, [player.name for player in model.players], model.race)
+        self.hud.draw(self.screen, model.cars, [player.name for player in model.players], model.race, model.race_frames)
 
 
     def change_theme(self, direction: int) -> None:
@@ -208,7 +208,10 @@ class GameView:
         circuit_name = self.font.render(f"<   Circuit : {current_circuit}   >", False, COLOR_ACCENT)
         self.screen.blit(circuit_name, circuit_name.get_rect(center=(cx, 500)))
 
-        self._draw_hint("Left/Right : change circuit   ·   Enter : confirm   ·   Esc : back")
+        laps = self.font.render(f"Laps : {model.nb_laps}", False, COLOR_TEXT)
+        self.screen.blit(laps, laps.get_rect(center=(cx, 560)))
+
+        self._draw_hint("Left/Right : change circuit   ·   Up/Down : laps   ·   Enter : confirm   ·   Esc : back")
 
         
 

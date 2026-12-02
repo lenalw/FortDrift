@@ -1,7 +1,7 @@
 import math
 import pygame
 from constants import (
-    FONT_PATH, FONT_SIZE, HINT_FONT_SIZE, WINDOW_WIDTH, HUD_HEIGHT, CAR_MAX_SPEED,
+    FONT_PATH, FONT_SIZE, HINT_FONT_SIZE, WINDOW_WIDTH, HUD_HEIGHT, CAR_MAX_SPEED, FPS, TIMER_WIDTH,
     COLOR_BG, COLOR_PANEL, COLOR_PANEL_BORDER, COLOR_TEXT, COLOR_ACCENT, COLOR_HINT,
     HUD_MARGIN, ICON_HEIGHT, SPEED_TO_KMH, SPEED_BAR_WIDTH, COMPASS_RADIUS, COLOR_DRIFT,
     FLASH_MS, SMALL_ICON_SIZE, ICON_GAP, CHECKPOINT_AREA, FLAG_WAVE_MS
@@ -9,6 +9,16 @@ from constants import (
 from model.car import Car
 from model.race import Race
 from view.asset_manager import AssetManager
+
+
+def format_time(frames: int) -> str:
+    """Returns a number of frames as a time (mm.ss.tt)"""
+    #the model counts frames nd there are FPS frames in one second
+    seconds = frames / FPS
+    minutes = int(seconds // 60)
+    seconds = seconds % 60
+
+    return f"{minutes:02}:{seconds:04.1f}"
 
 
 class Hud:
@@ -31,15 +41,36 @@ class Hud:
             self.grey_flags.append(self._load_small_icon(f"items/flag_gray_{i}"))
         self.lap_icon = self._load_small_icon("items/checkered")
 
-    def draw(self, screen: pygame.Surface, cars: list[Car], player_names: list[str], race: Race) -> None:
-        """Draws the band: player 1 on the left half, player 2 on the right half (like on the keyboard)"""
+    def draw(self, screen: pygame.Surface, cars: list[Car], player_names: list[str], race: Race, race_frames: int) -> None:
+        """Draws the band: player 1 on the left, the race time in the middle, player 2 on the right (like on the keyboard)"""
         pygame.draw.rect(screen, COLOR_BG, (0, 0, WINDOW_WIDTH, HUD_HEIGHT))
 
-        half = WINDOW_WIDTH // 2
+        # the 2 panels share what is left of the band once the timer has its place in the middle
+        panel_width = (WINDOW_WIDTH - TIMER_WIDTH) // 2 - 2 * HUD_MARGIN
+        panel_height = HUD_HEIGHT - 2 * HUD_MARGIN
         for i, car in enumerate(cars):
-            panel = pygame.Rect(0, 0, half - 2 * HUD_MARGIN, HUD_HEIGHT - 2 * HUD_MARGIN)
-            panel.topleft = (i * half + HUD_MARGIN, HUD_MARGIN)
+            panel = pygame.Rect(0, 0, panel_width, panel_height)
+            if i == 0:
+                panel.topleft = (HUD_MARGIN, HUD_MARGIN)
+            else:
+                panel.topright = (WINDOW_WIDTH - HUD_MARGIN, HUD_MARGIN)
             self._draw_panel(screen, panel, car, player_names[i], race, i)
+
+        self._draw_timer(screen, race_frames)
+
+    def _draw_timer(self, screen: pygame.Surface, race_frames: int) -> None:
+        """Draws the time since the start of the race in the middle of the band, ex: 01:23.4"""
+        timer_box = pygame.Rect(0, 0, TIMER_WIDTH - 2 * HUD_MARGIN, HUD_HEIGHT - 2 * HUD_MARGIN)
+        timer_box.center = (WINDOW_WIDTH // 2, HUD_HEIGHT // 2)
+        pygame.draw.rect(screen, COLOR_PANEL, timer_box, border_radius=8)
+        pygame.draw.rect(screen, COLOR_PANEL_BORDER, timer_box, 2, border_radius=8)
+
+        time_text = format_time(race_frames)
+
+        label_surf = self.small_font.render("Time", False, COLOR_HINT)
+        screen.blit(label_surf, label_surf.get_rect(center=(timer_box.centerx, timer_box.y + 18)))
+        time_surf = self.font.render(time_text, False, COLOR_ACCENT)
+        screen.blit(time_surf, time_surf.get_rect(center=(timer_box.centerx, timer_box.y + 46)))
 
     def _draw_panel(self, screen: pygame.Surface, panel: pygame.Rect, car: Car, name: str, race: Race, player: int) -> None:
         """Draws the panel of one player, in columns:
@@ -59,10 +90,10 @@ class Hud:
         screen.blit(name_surf, (panel.x + 60, top - 4))
         self._draw_lap(screen, race, player, panel.x + 60, bottom)
 
-        self._draw_speed(screen, car, panel.x + 190, top, bottom)
+        self._draw_speed(screen, car, panel.x + 180, top, bottom)
 
-        self._draw_drift_bar(screen, car, panel.x + 310, top + 8)
-        self._draw_checkpoints(screen, race, player, panel.x + 310, bottom)
+        self._draw_drift_bar(screen, car, panel.x + 275, top + 8)
+        self._draw_checkpoints(screen, race, player, panel.x + 275, bottom)
 
         self._draw_compass(screen, car, panel.right - COMPASS_RADIUS - 10, panel.centery)
 
