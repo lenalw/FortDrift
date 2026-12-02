@@ -126,7 +126,12 @@ class GameModel:
         if self.race.is_finished():
             self.state = GameState.FINISHED
 
-
+    def respawn_player(self, player: int) -> None:
+        """Sends a player back to its last checkpoint, when they press their respawn key."""
+        if self.state == GameState.RACING and self.race is not None:
+            self.race.respawn(player, self.cars[player])
+    
+    
     def get_terrain_at(self, x: float, y: float):
         """Returns the Terrain under a pixel position. Outside the map counts as void."""
         tile = self.circuit.get_tile_at_pixel(x, y)
