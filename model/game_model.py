@@ -1,4 +1,4 @@
-from constants import GameState, CIRCUITS_DIR, ASSETS_DIR
+from constants import GameState, CIRCUITS_DIR, ASSETS_DIR, MIN_LAPS, MAX_LAPS, DEFAULT_LAPS
 from model.car import Car, get_car_class
 from model.circuit import Circuit
 from model.race import Race
@@ -21,19 +21,27 @@ class GameModel:
         # circuit file names without ".txt", sorted so the menu order never changes
         self.circuit_names: list[str] = sorted(path.stem for path in CIRCUITS_DIR.glob("*.txt"))
         self.circuit_index: int = 0
+        #number of laps of the race, chosen in the circuit menu
+        self.nb_laps: int = DEFAULT_LAPS
 
         self.car_catalogue = self.load_car_catalogue()
         self.players: list[Player] = [Player("Player 1"), Player("Player 2")]
         # created by load_circuit, holds laps, checkpoints and winner
         self.race: Race | None = None 
+        #frames since the start of the race, only counted while RACING so the pause doesn't count
+        self.race_frames: int = 0
+        #for each player, the value of race_frames at the end of each of their laps (for the end screen)
+        self.lap_end_frames: list[list[int]] = [[], []]
 
 
-    def load_circuit(self, name: str = "test_track") -> None:
+    def load_circuit(self, name: str = "classic") -> None:
         """Loads circuits/<name>.txt and places the cars on it"""
         self.circuit = Circuit.from_file(CIRCUITS_DIR / f"{name}.txt")
         self.spawn_cars()
         start_tiles = [self.circuit.get_tile_at_pixel(car.x, car.y) for car in self.cars]
-        self.race = Race(self.circuit.nb_checkpoints, start_tiles)
+        self.race = Race(self.circuit.nb_checkpoints, start_tiles, self.nb_laps)
+        self.race_frames = 0
+        self.lap_end_frames = [[], []]
 
 
     def load_car_catalogue(self) -> dict[str, list[str]]:
@@ -70,6 +78,17 @@ class GameModel:
                 self.cars.append(car_class(start.col, start.row, design))
 
 
+    def reset_players(self) -> None:
+        """Forgets the names and cars of every player, so the next car menu starts from zero"""
+        for player in self.players:
+            player.reset_choices()
+
+    def change_laps(self, direction: int) -> None:
+        """Adds (+1) or removes (-1) one lap, between MIN_LAPS and MAX_LAPS (no looping)"""
+        new_laps = self.nb_laps + direction
+        if MIN_LAPS <= new_laps <= MAX_LAPS:
+            self.nb_laps = new_laps
+
     def change_car_type(self, player_index: int, direction: int) -> None:
         """Changes the car type chosen by a player: +1 for the next one, -1 for the previous one"""
         self.players[player_index].change_type(direction, self.car_catalogue)
@@ -84,6 +103,8 @@ class GameModel:
         and the blocks of its new tile. Only during the race"""
         if self.state != GameState.RACING or self.circuit is None:
             return
+        self.race_frames += 1
+
         for player, car in enumerate(self.cars):
             car.update(self.get_terrain_at)
 
@@ -93,6 +114,10 @@ class GameModel:
             else:
                 tile = self.circuit.get_tile_at_pixel(car.x, car.y)
                 self.race.enter_tile(player, car, tile)
+
+            # the race has one more lap than we saved: this lap just ended, keep its time
+            if self.race.laps[player] > len(self.lap_end_frames[player]):
+                self.lap_end_frames[player].append(self.race_frames)
 
         #car-to-car collision, once both cars have moved
         if len(self.cars) == 2:
