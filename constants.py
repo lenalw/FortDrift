@@ -53,6 +53,11 @@ FONT_SIZE = 30
 HINT_FONT_SIZE = 24
 MAX_NAME_LENGTH = 10 #for the name to fit on the car menu and the HUD
 
+# number of laps chosen in the circuit menu
+MIN_LAPS = 1
+MAX_LAPS = 5
+DEFAULT_LAPS = 3
+
 # size of the circuit preview in the circuit menu (4:3 like the window)
 PREVIEW_WIDTH = 360
 PREVIEW_HEIGHT = 270

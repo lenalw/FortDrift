@@ -3,7 +3,7 @@ from constants import (
     WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE, HUD_HEIGHT,
     COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER,
     COLOR_HINT, GameState, FONT_PATH, FONT_SIZE, HINT_FONT_SIZE, TERRAIN_TYPES,
-    PREVIEW_WIDTH, PREVIEW_HEIGHT, CAR_PREVIEW_HEIGHT
+    PREVIEW_WIDTH, PREVIEW_HEIGHT, CAR_PREVIEW_HEIGHT, MIN_LAPS, MAX_LAPS
 )
 from model.car import Car
 from model.game_model import GameModel
@@ -184,7 +184,7 @@ class GameView:
 
   
     def _draw_circuit_choice(self, model: GameModel) -> None:
-        """Draws the circuit menu: a preview of the selected circuit and its name"""
+        """Draws the circuit menu: a preview of the selected circuit, its name and the number of laps"""
         cx = WINDOW_WIDTH // 2
 
         self._draw_title("Circuit choice")
@@ -208,12 +208,38 @@ class GameView:
         circuit_name = self.font.render(f"<   Circuit : {current_circuit}   >", False, COLOR_ACCENT)
         self.screen.blit(circuit_name, circuit_name.get_rect(center=(cx, 500)))
 
-        laps = self.font.render(f"Laps : {model.nb_laps}", False, COLOR_TEXT)
-        self.screen.blit(laps, laps.get_rect(center=(cx, 560)))
+        self._draw_laps_choice(model.nb_laps, cx, 580)
 
         self._draw_hint("Left/Right : change circuit   ·   Up/Down : laps   ·   Enter : confirm   ·   Esc : back")
 
         
+
+    def _draw_laps_choice(self, nb_laps: int, cx: int, cy: int) -> None:
+        """Draws the number of laps in a box, with an up arrow and a down arrow around the number.
+        An arrow is soft when the number can't go further in its direction"""
+        box = pygame.Rect(0, 0, 200, 80)
+        box.center = (cx, cy)
+        self._draw_box(box, False)
+
+        label = self.font.render("Laps", False, COLOR_TEXT)
+        self.screen.blit(label, label.get_rect(center=(box.x + 65, cy)))
+
+        nb_x = box.right - 55 #x center of the number and of its arrows
+        number = self.font.render(str(nb_laps), False, COLOR_ACCENT)
+        self.screen.blit(number, number.get_rect(center=(nb_x, cy)))
+
+        # (is the arrow pointing up, can the number move that way)
+        for is_up, can_move in [(True, nb_laps < MAX_LAPS), (False, nb_laps > MIN_LAPS)]:
+            if can_move:
+                color = COLOR_ACCENT
+            else:
+                color = COLOR_HINT
+            #triangle: the tip, then the 2 corners of its base
+            if is_up:
+                tip_y, base_y = cy - 30, cy - 22
+            else:
+                tip_y, base_y = cy + 30, cy + 22
+            pygame.draw.polygon(self.screen, color, [(nb_x, tip_y), (nb_x - 8, base_y), (nb_x + 8, base_y)])
 
     def _draw_car_choice(self, model: GameModel) -> None:
         """Draws the car menu: Player 1 on the left, Player 2 on the right.
