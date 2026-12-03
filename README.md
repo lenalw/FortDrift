@@ -61,6 +61,10 @@ Player 1's letters work on AZERTY and QWERTY keyboards.
 In the menus: Left / Right to change a choice, Up / Down to change the number of laps (circuit menu),
 Enter to confirm, Esc to go back. During the race, Esc pauses the game and asks if you want to quit.
 
+Before the first race, the rules are shown on 4 pages (controls, how to play, terrains, blocks, items and traps):
+Enter for the next page, Esc for the previous one, Tab to skip them. They are not shown again before the next races,
+but F1 opens them at any time during the race (the race is paused while they are open, then a new 3-2-1 starts).
+
 ## Tests
 
 ```bash
