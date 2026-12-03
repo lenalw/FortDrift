@@ -96,6 +96,8 @@ view/game*view.py: AI wrote some of the docstrings of GameView (the class, **ini
 
 Tile images (`assets/tiles/`, `assets/decor/`): the pixel art tiles and decor objects of the themes were generated with AI. I (Lena) was in charge of finding the images, and I first spent several days searching for free top-down assets on [OpenGameArt](https://opengameart.org/), [CraftPix](https://craftpix.net/), [itch.io](https://itch.io/) and [Kenney](https://kenney.nl/). I tested several packs and set up their tiles in the game, but I could not find anything I liked: it was almost impossible to find free, good-looking top-down images that matched our needs and had every terrain type the subject asks for (road, grass, dirt, ice, void...). I also looked on Pinterest, but the images there have no clear license, and we need assets with a free license. I even tried to draw the tiles myself, but I did not like the result. Since I had already lost a lot of time on this, I decided to generate the tiles with AI.
 
+`view/circuit_renderer.py` (checkpoints): the old checkpoints were a blue see-through square that looked like water. I chose the new look (a white dashed line across the road with a grey flag at each end, the same flag as in the HUD, no checkpoint numbers because their order does not matter) and AI wrote the code from it: `_draw_checkpoint`, `_is_checkpoint`, the new parameters of `_draw_block` and the constants `DASH_LENGTH`, `CHECKPOINT_LINE_WIDTH` and `CHECKPOINT_FLAG_SIZE` in `constants.py`. AI also generated the new circuit previews (`assets/circuits/`) with a script using the game code, and added these methods to `CircuitRenderer` in `docs/UML.md`.
+
 ## Sabby
 
 Car physics, terrains, controls and HUD: Claude (Anthropic) was used as a tutor and helper.

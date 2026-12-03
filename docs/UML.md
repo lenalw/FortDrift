@@ -313,8 +313,16 @@ classDiagram
 
     class CircuitRenderer {
         +theme: Theme
+        +block_images: dict
+        +checkpoint_flag: Surface
+        +background: Surface
         +draw(screen, circuit)
         +draw_terrain(screen, terrain, x, y, random_image)
+        -_build_background(circuit)
+        -_draw_block(screen, block, x, y, horizontal, flag_start, flag_end)
+        -_draw_checkpoint(screen, x, y, horizontal, flag_start, flag_end)
+        -_draw_checkerboard(screen, x, y)
+        -_is_checkpoint(circuit, col, row) bool
     }
 
     class Theme {
