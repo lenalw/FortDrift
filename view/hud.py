@@ -4,8 +4,8 @@ from constants import (
     FONT_PATH, FONT_SIZE, HINT_FONT_SIZE, WINDOW_WIDTH, HUD_HEIGHT, CAR_MAX_SPEED, FPS, TIMER_WIDTH,
     COLOR_BG, COLOR_PANEL, COLOR_PANEL_BORDER, COLOR_TEXT, COLOR_ACCENT, COLOR_HINT,
     HUD_MARGIN, ICON_HEIGHT, SPEED_TO_KMH, SPEED_BAR_WIDTH, COMPASS_RADIUS, COLOR_DRIFT,
-    FLASH_MS, SMALL_ICON_SIZE, ICON_GAP, CHECKPOINT_AREA, FLAG_WAVE_MS, MAX_HEALTH, NB_HEARTS, HEART_SIZE,
-    ITEM_ICON_SIZE
+    FLASH_MS, SMALL_ICON_SIZE, ICON_GAP, HUD_FLAG_SIZE, HEART_GAP, CHECKPOINT_AREA, FLAG_WAVE_MS, MAX_HEALTH, NB_HEARTS, HEART_SIZE,
+    ITEM_ICON_SIZE, HUD_LABEL_WIDTH
 )
 from model.car import Car
 from model.race import Race
@@ -38,8 +38,8 @@ class Hud:
         self.green_flags = []
         self.grey_flags = []
         for i in (1, 2):
-            self.green_flags.append(self._load_small_icon(f"items/flag_green_{i}"))
-            self.grey_flags.append(self._load_small_icon(f"items/flag_gray_{i}"))
+            self.green_flags.append(self._load_small_icon(f"items/flag_green_{i}", HUD_FLAG_SIZE))
+            self.grey_flags.append(self._load_small_icon(f"items/flag_gray_{i}", HUD_FLAG_SIZE))
         self.lap_icon = self._load_small_icon("items/checkered")
 
         # full heart, and a dark copy of it for the HP already lost
@@ -88,50 +88,69 @@ class Hud:
 
     def _draw_panel(self, screen: pygame.Surface, panel: pygame.Rect, car: Car, name: str, race: Race, player: int) -> None:
         """Draws the panel of one player, in columns:
-        car | name and lap | speed | grip and checkpoints | compass"""
+        car | name, lap, hearts | speed, grip, checkpoints | km/h and compass | item, traps"""
         pygame.draw.rect(screen, COLOR_PANEL, panel, border_radius=8)
         pygame.draw.rect(screen, COLOR_PANEL_BORDER, panel, 2, border_radius=8)
 
-        # y of the 2 lines of the panel
-        top = panel.y + 8
-        bottom = panel.y + 38
+        # y of the 3 lines of the panel
+        line_1 = panel.y + 4
+        line_2 = panel.y + 33
+        line_3 = panel.y + 57
 
         car_icon = self._get_icon(car.design)
         if car_icon is not None:
-            screen.blit(car_icon, car_icon.get_rect(center=(panel.x + 30, panel.centery)))
+            screen.blit(car_icon, car_icon.get_rect(center=(panel.x + 25, panel.centery)))
 
+        # name, lap and hearts: who the player is and where they are in the race
+        name_x = panel.x + 48
         name_surf = self.font.render(name, False, COLOR_TEXT)
-        screen.blit(name_surf, (panel.x + 60, top - 4))
-        self._draw_lap(screen, race, player, panel.x + 60, bottom)
+        screen.blit(name_surf, (name_x, line_1 - 4))
+        self._draw_lap(screen, race, player, name_x, line_2)
+        self._draw_hearts(screen, car, name_x, line_3 + 1)
 
-        self._draw_speed(screen, car, panel.x + 180, top, bottom)
+        # speed and grip bars, labelled the same way, and the checkpoint flags on the line of the hearts
+        bars_x = panel.x + 190
+        self._draw_speed_bar(screen, car, bars_x, line_1 + 9)
+        self._draw_drift_bar(screen, car, bars_x, line_2 + 5)
+        self._draw_checkpoints(screen, race, player, bars_x, line_3 + 1)
 
-        self._draw_drift_bar(screen, car, panel.x + 275, top + 8)
-        self._draw_checkpoints(screen, race, player, panel.x + 275, bottom)
+        # speed in km/h right above the compass
+        compass_x = panel.x + 337
+        self._draw_speed_text(screen, car, compass_x, line_1)
+        self._draw_compass(screen, car, compass_x, panel.y + 50)
 
-        self._draw_compass(screen, car, panel.right - COMPASS_RADIUS - 10, panel.centery)
+        # item and traps: their own column, on the right of the panel
+        item_x = panel.right - 68
+        self._draw_item(screen, race, player, item_x, line_1 - 2)
+        traps = self.small_font.render(f"TRAPS {race.traps_left[player]}", False, COLOR_HINT)
+        screen.blit(traps, (item_x, line_3 + 3))
 
-        # 3rd line of the panel, under the name and the lap: hearts, then the item
-        self._draw_hearts(screen, car, panel.x + 60, panel.bottom - HEART_SIZE - 6)
-        self._draw_item(screen, race, player, panel.x + 220, panel.bottom - ITEM_ICON_SIZE - 4)
-        traps = self.small_font.render(f"Traps: {race.traps_left[player]}", False, COLOR_HINT)
-        screen.blit(traps, (panel.x + 300, panel.bottom - ITEM_ICON_SIZE - 4))
-    
-    def _draw_speed(self, screen: pygame.Surface, car: Car, x: int, top: int, bottom: int) -> None:
-        """Draws the speed in km/h and a bar under it, full at CAR_MAX_SPEED"""
+    def _draw_speed_text(self, screen: pygame.Surface, car: Car, center_x: int, y: int) -> None:
+        """Draws the speed in km/h, centered on center_x, with R when the car reverses"""
         speed = car.get_forward_speed()
         speed_text = f"{round(abs(speed) * SPEED_TO_KMH)} km/h"
         if speed < 0:
-            speed_text += "  R" #reversing
-        speed_surf = self.small_font.render(speed_text, False, COLOR_TEXT)
-        screen.blit(speed_surf, (x, top))
+            speed_text += " R" #reversing
+        speed_surf = self.small_font.render(speed_text, False, COLOR_ACCENT)   # same cyan as the speed bar
+        screen.blit(speed_surf, speed_surf.get_rect(midtop=(center_x, y)))
 
+    def _draw_speed_bar(self, screen: pygame.Surface, car: Car, x: int, y: int) -> None:
+        """Draws the label SPEED and a bar after it, full at CAR_MAX_SPEED (same look as the grip bar)"""
         # min because a boost can go faster than CAR_MAX_SPEED, the bar must not overflow
-        fill = min(abs(speed) / CAR_MAX_SPEED, 1.0)
-        bar_y = bottom + 8
+        fill = min(abs(car.get_forward_speed()) / CAR_MAX_SPEED, 1.0)
+        self._draw_bar(screen, "SPEED", COLOR_HINT, COLOR_ACCENT, fill, x, y)
+
+    def _draw_bar(self, screen: pygame.Surface, label: str, label_color: tuple, color: tuple, fill: float,
+                  x: int, y: int, filled: bool = True) -> None:
+        """Draws a label and, after it, a bar filled from 0.0 (empty) to 1.0 (full).
+        filled=False draws only the outline (used to make the DRIFT bar flash)"""
+        label_surf = self.small_font.render(label, False, label_color)
+        screen.blit(label_surf, label_surf.get_rect(midleft=(x, y + 5)))
+        bar_x = x + HUD_LABEL_WIDTH
         #last param = border width so only the outline is drawn
-        pygame.draw.rect(screen, COLOR_HINT, (x, bar_y, SPEED_BAR_WIDTH, 10), 1)
-        pygame.draw.rect(screen, COLOR_ACCENT, (x, bar_y, int(SPEED_BAR_WIDTH * fill), 10))
+        pygame.draw.rect(screen, COLOR_HINT, (bar_x, y, SPEED_BAR_WIDTH, 10), 1)
+        if filled:
+            pygame.draw.rect(screen, color, (bar_x, y, int(SPEED_BAR_WIDTH * fill), 10))
 
     def _draw_compass(self, screen: pygame.Surface, car: Car, cx: int, cy: int) -> None:
         """Grey line: where the car points. Cyan line: where it is actually going."""
@@ -153,9 +172,6 @@ class Hud:
     def _draw_drift_bar(self, screen: pygame.Surface, car: Car, x: int, y: int) -> None:
         """Grip left before the tires slide: full when driving straight, shrinks in corners.
         While drifting the bar is full and flashes pink, with the label DRIFT."""
-        bar_width, bar_height = 70, 10
-        bar_x = x + 50   # the bar starts after the label
-
         if car.is_drifting:
             label, color = "DRIFT", COLOR_DRIFT
             fill = 1.0
@@ -165,10 +181,7 @@ class Hud:
             fill = 1.0 - min(car.slip, 1.0)   # grip left
             flash_on = True
 
-        screen.blit(self.small_font.render(label, False, color), (x, y - 8))
-        pygame.draw.rect(screen, COLOR_HINT, (bar_x, y, bar_width, bar_height), 1)
-        if flash_on:
-            pygame.draw.rect(screen, color, (bar_x, y, int(bar_width * fill), bar_height))
+        self._draw_bar(screen, label, color, color, fill, x, y, flash_on)
 
     def _draw_lap(self, screen: pygame.Surface, race: Race, player: int, x: int, y: int) -> None:
         """Draws the lap the player is driving, ex: "Lap 2/3", with a small checkered icon before it"""
@@ -188,7 +201,7 @@ class Hud:
         nb_passed = len(race.checkpoints_passed[player])
         nb_checkpoints = race.nb_checkpoints
 
-        step = SMALL_ICON_SIZE + ICON_GAP
+        step = HUD_FLAG_SIZE + ICON_GAP
         # n flags have only n - 1 gaps between them
         row_width = nb_checkpoints * step - ICON_GAP
 
@@ -219,7 +232,7 @@ class Hud:
             return
         hp_per_heart = MAX_HEALTH / NB_HEARTS
         for k in range(NB_HEARTS):
-            heart_x = x + k * (HEART_SIZE + ICON_GAP)
+            heart_x = x + k * (HEART_SIZE + HEART_GAP)
             screen.blit(self.empty_heart, (heart_x, y))
             # how full this heart is: 1 = full, 0.5 = half, 0 = empty
             fill = min(max((car.health - k * hp_per_heart) / hp_per_heart, 0.0), 1.0)
@@ -228,14 +241,16 @@ class Hud:
                 screen.blit(self.heart, (heart_x, y), area=(0, 0, round(HEART_SIZE * fill), HEART_SIZE))
    
     def _draw_item(self, screen: pygame.Surface, race: Race, player: int, x: int, y: int) -> None:
-        """Draws "Item:" and the image of the item held by the player (nothing if no item)"""
-        label = self.small_font.render("Item:", False, COLOR_HINT)
+        """Draws the label ITEM and under it a box with the image of the item held by the player (empty if no item)"""
+        label = self.small_font.render("ITEM", False, COLOR_HINT)
         screen.blit(label, (x, y))
+        box = pygame.Rect(x, y + label.get_height(), ITEM_ICON_SIZE + 4, ITEM_ICON_SIZE + 4)
+        pygame.draw.rect(screen, COLOR_HINT, box, 1, border_radius=4)
         item = race.items[player]
         if item is not None:
             icon = self.item_icons.get(item.get_name())
             if icon is not None:
-                screen.blit(icon, (x + label.get_width() + ICON_GAP, y))
+                screen.blit(icon, icon.get_rect(center=box.center))
    
     #helper functions
    

@@ -4,7 +4,7 @@ from constants import (
     WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE, HUD_HEIGHT,
     COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER,
     COLOR_HINT, GameState, FONT_PATH, FONT_SIZE, HINT_FONT_SIZE, TERRAIN_TYPES,
-    PREVIEW_WIDTH, PREVIEW_HEIGHT, HUD_MARGIN, TIMER_WIDTH, COMPASS_RADIUS, CAR_PREVIEW_HEIGHT, BIG_FONT_SIZE, FLAG_WAVE_MS,
+    PREVIEW_WIDTH, PREVIEW_HEIGHT, HUD_MARGIN, TIMER_WIDTH, CAR_PREVIEW_HEIGHT, BIG_FONT_SIZE, FLAG_WAVE_MS,
     FINISH_FLAG_SIZE, MIN_LAPS, MAX_LAPS, FPS, GO_SECONDS, COUNTDOWN_FONT_SIZE, TRACK_OBJECT_SIZE, BOMB_RADIUS, ASSETS_DIR
 )
 from model.car import Car
@@ -689,15 +689,14 @@ class GameView:
 
         # x of each part in the HUD band (see Hud._draw_panel), caption under it
         panel_x = HUD_MARGIN
-        panel_right = (WINDOW_WIDTH - TIMER_WIDTH) // 2 - HUD_MARGIN
         # (x, caption, level): captions next to each other go on 2 levels so they don't overlap
+        # (SPEED, GRIP, ITEM and TRAPS are already written in the HUD, so they have no caption)
         parts = [
-            (panel_x + 110, "lap", 0),
-            (panel_x + 215, "speed", 1),
-            (panel_x + 330, "grip / flags", 0),
-            (panel_right - COMPASS_RADIUS - 10, "direction", 1),
+            (panel_x + 127, "lap", 0),
+            (panel_x + 72, "hearts", 1),
+            (panel_x + 228, "checkpoint flags", 0),
+            (panel_x + 337, "speed and direction", 1),
             (WINDOW_WIDTH // 2, "race time", 0),
-            (panel_x + 150, "hearts", 1),
         ]
         band_bottom = top + band.get_height()
         for x, caption, level in parts:
