@@ -5,7 +5,7 @@ from controller.game_controller import GameController
 def main() -> None:
     """Starts pygame, then runs the game until the window is closed"""
     pygame.init()
-    pygame.display.set_caption("2D Racing Game")
+    pygame.display.set_caption("Fortdrift")
 
     controller = GameController()
     controller.run()

@@ -19,22 +19,25 @@ from view.theme import Theme
 from view.hud import Hud, format_time
 from view.skid_marks import SkidMarks
 
-# keyboard maps of the rules window: same layout for both players, only the keys change
+# keyboard maps of the controls page: same layout for both players, only the keys change
 # (text on the key, action, column, row, width in keys)
-# keep them in sync with PLAYER_1_KEYS / PLAYER_2_KEYS in controller/input_handler.py
+# keep them in sync with PLAYER_1_KEYS / PLAYER_2_KEYS / TRAP_KEYS in controller/input_handler.py
 def make_keyboard_map(gas: str, left: str, reverse: str, right: str, brake: str, respawn: str,
-                      item: str, traps: str) -> list[tuple]:
-    """Places the keys of one player: gas on top, left / reverse / right under it, then brake, respawn and item.
-    The trap keys are on the right of the gas key"""
+                      item: str, traps: tuple[str, str, str]) -> list[tuple]:
+    """Places the keys of one player: driving keys on the left (gas, left / reverse / right, brake, respawn),
+    trap keys and item key on the right"""
+    banana, bomb, oil = traps
     return [
-        (gas, "gas", 1, 0, 1), (traps, "banana / bomb / oil", 3, 0, 1.5),
+        (gas, "gas", 1, 0, 1),
         (left, "left", 0, 1, 1), (reverse, "reverse", 1, 1, 1), (right, "right", 2, 1, 1),
-        (brake, "brake / drift", 0, 2, 1.5), (respawn, "respawn", 1.5, 2, 1.5), (item, "item", 3, 2, 1.5),
+        (brake, "brake / drift", 0, 2, 1.5), (respawn, "respawn", 1.5, 2, 1.5),
+        (banana, "banana", 4, 0, 1), (bomb, "bomb", 5, 0, 1), (oil, "oil", 6, 0, 1),
+        (item, "use item", 4, 1, 3),
     ]
 
 KEYBOARD_MAPS = [
-    make_keyboard_map("Z/W", "Q/A", "S", "D", "L Shift", "L Ctrl", "Space", "X C V"),   # player 1 (AZERTY and QWERTY)
-    make_keyboard_map("UP", "LEFT", "DOWN", "RIGHT", "R Shift", "R Ctrl", "Enter", "I O P"),   # player 2
+    make_keyboard_map("Z/W", "Q/A", "S", "D", "L Shift", "L Ctrl", "Space", ("X", "C", "V")),   # player 1 (AZERTY and QWERTY)
+    make_keyboard_map("UP", "LEFT", "DOWN", "RIGHT", "R Shift", "R Ctrl", "Enter", ("I", "O", "P")),   # player 2
 ]
 # triangle of each arrow key, in units of 10 pixels from the center of the key
 ARROW_POINTS = {
@@ -43,14 +46,43 @@ ARROW_POINTS = {
     "LEFT": [(-1, 0), (1, -1), (1, 1)],
     "RIGHT": [(1, 0), (-1, -1), (-1, 1)],
 }
-KEY_SIZE = 50
+KEY_SIZE = 52
 KEY_GAP = 8
-KEY_ROW_HEIGHT = 70     # key + its caption under it
+KEY_ROW_HEIGHT = 82     # key + its caption under it
 SMALL_FONT_SIZE = 18
-RULE_CARD_HEIGHT = 140
-RULE_CARD_GAP = 10
-RULE_ICON_SIZE = 40      # height of the pictures of the rules (one tile)
-RULE_ICON_WIDTH = 190    # room for up to 4 tiles side by side
+RULES_PAGES = ["Controls", "How to play", "Blocks, items and traps"]   # pages shown before the race, in order
+RULE_CARD_HEIGHT = 170
+RULE_CARD_GAP = 12
+RULE_ICON_SIZE = 56      # height of the pictures of the rules (one tile)
+RULE_ICON_WIDTH = 260    # room for up to 4 tiles side by side
+LEGEND_ICON_SIZE = 44    # pictures of the blocks, items and traps page
+LEGEND_ROW_HEIGHT = 76
+
+# blocks, items and traps of the 3rd page: (picture, name, what it does)
+# a picture is "blocks/<name>" (drawn on a road tile) or "items/<name>" (image alone)
+LEGEND_BLOCKS = [
+    ("blocks/boost", "Boost", "big burst of speed"),
+    ("blocks/oil", "Oil", "pushes you sideways: you drift"),
+    ("blocks/barrel", "Barrel", "hurts and slows you down a lot"),
+    ("blocks/steering_lock", "Steering lock", "no turning until the next checkpoint"),
+    ("blocks/brake_lock", "Brake lock", "no brake or reverse until the next checkpoint"),
+    ("blocks/engine_off", "Engine off", "no gas until the next checkpoint"),
+    ("blocks/reset", "Reset", "cancels every lock"),
+    ("blocks/repair", "Repair", "gives all your hearts back"),
+    ("blocks/item", "? block", "gives you a random item"),
+]
+LEGEND_ITEMS = [
+    ("items/mushroom", "Mushroom", "a burst of speed"),
+    ("items/banana", "Banana", "drops a peel behind you"),
+    ("items/bomb", "Bomb", "drops a bomb that explodes 2 seconds later"),
+    ("items/star", "Star", "invincible for 10 seconds"),
+    ("items/rocket", "Rocket", "a bomb lands right on your opponent"),
+]
+LEGEND_TRAPS = [
+    ("items/banana", "Banana peel", "a car on it loses most of its speed"),
+    ("items/bomb", "Bomb", "explodes 2 seconds later, stops and hurts the cars around"),
+    ("blocks/oil", "Oil slick", "a car on it slides and drifts"),
+]
 
 class GameView:
     """Draws the current screen of the game (menus or race) by reading the model"""
@@ -81,6 +113,8 @@ class GameView:
         self.car_rows = [(0, "name"), (0, "type"), (0, "color"), (1, "name"), (1, "type"), (1, "color")]
         # index in car_rows of the current step, moved with Enter (next) and Esc (back)
         self.car_focus = 0
+        # page of the rules shown before the race (index in RULES_PAGES)
+        self.rules_page = 0
 
         # selected button of the "quit the race?" window, No by default so a quick Enter does not quit
         self.quit_yes = False
@@ -180,14 +214,21 @@ class GameView:
             self._draw_finished(model)
 
     def _draw_menu(self, model: GameModel) -> None:
-        """Draws the main menu: the game title and the Play / Quit buttons"""
+        """Draws the title screen: the FORTDRIFT logo, a car drifting across the screen
+        and the Play / Quit buttons"""
         cx = WINDOW_WIDTH // 2
+        time = pygame.time.get_ticks()
 
-        self._draw_title("2D Racing Game")
+        # logo: dark outline, pink shadow, then the cyan letters, gently floating up and down
+        logo_y = 200 + int(6 * math.sin(time / 400))
+        self._draw_outlined_text(self.countdown_font, "FORTDRIFT", COLOR_PANEL_BORDER, (cx + 6, logo_y + 6))
+        self._draw_outlined_text(self.countdown_font, "FORTDRIFT", COLOR_ACCENT, (cx, logo_y))
+
+        self._draw_menu_car(model, time)
 
         options = ["PLAY (Enter)", "QUIT (Escape)"]
         for i, label in enumerate(options):
-            y = 320 + i * 80
+            y = 440 + i * 80
             rect = pygame.Rect(cx - 140, y - 25, 280, 50)
             pygame.draw.rect(self.screen, COLOR_PANEL, rect, border_radius=8)
             pygame.draw.rect(self.screen, COLOR_PANEL_BORDER,
@@ -195,6 +236,35 @@ class GameView:
             text_surf = self.font.render(
                 label, False, COLOR_ACCENT if i == 0 else COLOR_TEXT)
             self.screen.blit(text_surf, text_surf.get_rect(center=rect.center))
+
+    def _draw_outlined_text(self, font: pygame.font.Font, text: str, color: tuple[int, int, int],
+                            center: tuple[int, int]) -> None:
+        """Draws a text with a dark outline around it, so it stays readable on any background"""
+        outline = font.render(text, False, COLOR_BG)
+        for dx, dy in [(-4, 0), (4, 0), (0, -4), (0, 4)]:
+            self.screen.blit(outline, outline.get_rect(center=(center[0] + dx, center[1] + dy)))
+        surf = font.render(text, False, color)
+        self.screen.blit(surf, surf.get_rect(center=center))
+
+    def _draw_menu_car(self, model: GameModel, time: int) -> None:
+        """A car crossing the bottom of the title screen in a loop, leaving pink drift lines behind it"""
+        colors = model.car_catalogue.get("supercar", [])
+        color = "red" if "red" in colors else (colors[0] if colors else None)   # red stands out on the dark background
+        image = self._get_car_image(f"supercar/{color}") if color else None
+        if image is None:
+            return
+        image = pygame.transform.rotate(pygame.transform.smoothscale_by(image, 0.45), -90)   # pointing right
+
+        loop_width = WINDOW_WIDTH + 300
+        x = (time // 3) % loop_width - 150
+        y = WINDOW_HEIGHT - 170 + int(10 * math.sin(time / 250))   # small wiggle, like a drift
+        for i in range(1, 6):
+            # drift lines behind the car, shorter and darker the further they are
+            length = 40 - i * 5
+            line_y = y - 12 + i * 5
+            pygame.draw.line(self.screen, COLOR_PANEL_BORDER, (x - 30 - i * 12, line_y),
+                             (x - 30 - i * 12 - length, line_y), 2)
+        self.screen.blit(image, image.get_rect(center=(x, y)))
 
     def _draw_racing(self, model: GameModel) -> None:
         """Draws the race: the HUD band at the top, and under it the circuit with the cars on top of it"""
@@ -225,6 +295,19 @@ class GameView:
             return False
         self.car_focus = new_focus
         return True
+
+    def move_rules_page(self, direction: int) -> bool:
+        """Goes to the next (+1) or previous (-1) page of the rules.
+        Returns False if there is no page in that direction (the page does not change)"""
+        new_page = self.rules_page + direction
+        if new_page < 0 or new_page >= len(RULES_PAGES):
+            return False
+        self.rules_page = new_page
+        return True
+
+    def reset_rules_page(self) -> None:
+        """The rules always start on their first page (the controls)"""
+        self.rules_page = 0
 
     def toggle_quit_choice(self) -> None:
         """Switches the selected button of the quit window between Yes and No (if player Esc during the game)"""
@@ -458,51 +541,104 @@ class GameView:
                 self.track_surface.blit(image, image.get_rect(center=(track_object.x, track_object.y)))
 
     def _draw_rules(self, model: GameModel) -> None:
-        """Draws the rules of the race and the controls of each player, over the race"""
-        cx = WINDOW_WIDTH // 2
-        cy = WINDOW_HEIGHT // 2
+        """Draws the current page of the rules over the race: controls, how to play, blocks and items"""
         self.screen.blit(self.dark_overlay, (0, 0))
-
-        window = pygame.Rect(0, 0, 900, 830)
-        window.center = (cx, cy)
+        window = pygame.Rect(20, 20, WINDOW_WIDTH - 40, WINDOW_HEIGHT - 40)
         self._draw_box(window, False)
 
-        title = self.font.render("How to play", False, COLOR_ACCENT)
-        self.screen.blit(title, title.get_rect(center=(cx, window.top + 35)))
+        title = self.font.render(RULES_PAGES[self.rules_page], False, COLOR_ACCENT)
+        self.screen.blit(title, title.get_rect(center=(window.centerx, window.top + 35)))
+        page = self.small_font.render(f"page {self.rules_page + 1} / {len(RULES_PAGES)}", False, COLOR_HINT)
+        self.screen.blit(page, page.get_rect(topright=(window.right - 20, window.top + 15)))
 
-        # one numbered panel per rule: (picture, text)
-        designs = [player.get_design(model.car_catalogue) for player in model.players]
-        rules = [
-            (self._rule_icon(["finish"]), f"Be the first to finish {model.race.total_laps} laps"),
-            (self._rule_icon(["checkpoint", "->", "finish"]),
-             "Cross every checkpoint, then the finish line, or the lap won't count"),
-            (self._rule_icon(["void", "->", "checkpoint"]),
-             "Fall in the void and you go back to your last checkpoint"),
-            (self._rule_icon(["grass", "ice"]), "Brake while turning to drift, grass and ice are slippery"),
-            (self._bump_icon(designs), "Bumps cost hearts. Drop traps: X C V / I O P (3 per race)"),
-            (self._rule_icon(["boost", "oil", "steering_lock", "item"]),
-             "Boost: faster, oil: slide, locks: no steer / brake / gas, ?: random item"),
+        if self.rules_page == 0:
+            self._draw_controls_page(model, window)
+        elif self.rules_page == 1:
+            self._draw_how_to_play_page(model, window)
+        else:
+            self._draw_legend_page(window)
+
+        is_last = self.rules_page == len(RULES_PAGES) - 1
+        hint_text = "Enter : start the race" if is_last else "Enter : next page"
+        hint = self.hint_font.render(f"{hint_text}   ·   Esc : back", False, COLOR_HINT)
+        self.screen.blit(hint, hint.get_rect(center=(window.centerx, window.bottom - 28)))
+
+    def _draw_controls_page(self, model: GameModel, window: pygame.Rect) -> None:
+        """Page 1: the car, the name and the keyboard map of each player, side by side"""
+        for player, x in [(0, window.left + window.width // 4), (1, window.right - window.width // 4)]:
+            car = self._get_car_image(model.players[player].get_design(model.car_catalogue))
+            if car is not None:
+                car = pygame.transform.rotate(pygame.transform.smoothscale_by(car, 0.5), -90)
+                self.screen.blit(car, car.get_rect(center=(x, window.top + 140)))
+            name = self.font.render(model.players[player].name, False, COLOR_PANEL_BORDER)
+            self.screen.blit(name, name.get_rect(center=(x, window.top + 210)))
+            self._draw_keyboard(KEYBOARD_MAPS[player], x, window.top + 260)
+
+        tips = [
+            "Hold brake while turning to drift",
+            "Respawn sends you back to your last checkpoint",
+            "Esc during the race pauses the game",
         ]
-        # 2 rows of 3 cards
+        y = window.top + 540
+        for tip in tips:
+            text = self.hint_font.render(tip, False, COLOR_TEXT)
+            self.screen.blit(text, text.get_rect(center=(window.centerx, y)))
+            y += 34
+
+    def _draw_how_to_play_page(self, model: GameModel, window: pygame.Rect) -> None:
+        """Page 2: 6 rule cards with a picture each, then the HUD with a caption under each part"""
+        rules = [
+            (self._rule_icon(["blocks/finish"]), f"Be the first to finish {model.race.total_laps} laps"),
+            (self._rule_icon(["blocks/checkpoint", "->", "blocks/finish"]),
+             "Cross every checkpoint, then the finish line, or the lap won't count"),
+            (self._rule_icon(["void", "->", "blocks/checkpoint"]),
+             "Fall in the void and you go back to your last checkpoint"),
+            (self._rule_icon(["grass", "ice"]), "Brake while turning to drift. Grass and ice are slippery"),
+            (self._hearts_icon(), "Walls, bumps, barrels and bombs cost hearts. Fewer hearts = lower top speed"),
+            (self._rule_icon(["blocks/repair", "items/star"]),
+             "A repair station gives your hearts back, the star makes you invincible"),
+        ]
         card_width = (window.width - 40 - 2 * RULE_CARD_GAP) // 3
         for i, (icon, text) in enumerate(rules):
             row, col = divmod(i, 3)
             card = pygame.Rect(window.left + 20 + col * (card_width + RULE_CARD_GAP),
-                               window.top + 65 + row * (RULE_CARD_HEIGHT + RULE_CARD_GAP),
+                               window.top + 70 + row * (RULE_CARD_HEIGHT + RULE_CARD_GAP),
                                card_width, RULE_CARD_HEIGHT)
             self._draw_rule_card(i + 1, icon, text, card)
-        y = window.top + 65 + 2 * (RULE_CARD_HEIGHT + RULE_CARD_GAP)
-        y = self._draw_hud_preview(model, window, y)
+        self._draw_hud_preview(model, window, window.top + 70 + 2 * (RULE_CARD_HEIGHT + RULE_CARD_GAP) + 10)
 
-        # one keyboard map per player, on the same side as their HUD panel and their keys
-        y_top = y + 22
-        for player, x in [(0, cx - 210), (1, cx + 210)]:
-            name = self.font.render(model.players[player].name, False, COLOR_PANEL_BORDER)
-            self.screen.blit(name, name.get_rect(center=(x, y_top)))
-            self._draw_keyboard(KEYBOARD_MAPS[player], x, y_top + 35)
+    def _draw_legend_page(self, window: pygame.Rect) -> None:
+        """Page 3: what every block, item and trap does, with its picture"""
+        sections = [
+            ("Blocks on the track", LEGEND_BLOCKS),
+            ("Items: drive on a ? block, use it with Space / Enter", LEGEND_ITEMS),
+            ("Traps: 3 per race, drop them with X C V / I O P", LEGEND_TRAPS),
+        ]
+        column_width = (window.width - 40) // 3
+        y = window.top + 70
+        for section_title, entries in sections:
+            title = self.hint_font.render(section_title, False, COLOR_PANEL_BORDER)
+            self.screen.blit(title, (window.left + 20, y))
+            y += 34
+            for i, (picture, name, effect) in enumerate(entries):
+                row, col = divmod(i, 3)
+                cell = pygame.Rect(window.left + 20 + col * column_width, y + row * LEGEND_ROW_HEIGHT,
+                                   column_width - 10, LEGEND_ROW_HEIGHT - 8)
+                self._draw_legend_entry(self._picture(picture, LEGEND_ICON_SIZE), name, effect, cell)
+            y += ((len(entries) + 2) // 3) * LEGEND_ROW_HEIGHT + 14
 
-        hint = self.hint_font.render("Enter : start   ·   Esc : back", False, COLOR_HINT)
-        self.screen.blit(hint, hint.get_rect(center=(cx, window.bottom - 30)))
+    def _draw_legend_entry(self, icon: pygame.Surface, name: str, effect: str, cell: pygame.Rect) -> None:
+        """One block, item or trap: its picture on the left, its name and what it does on the right"""
+        pygame.draw.rect(self.screen, COLOR_BG, cell, border_radius=8)
+        self.screen.blit(icon, icon.get_rect(midleft=(cell.left + 8, cell.centery)))
+        text_x = cell.left + LEGEND_ICON_SIZE + 18
+        name_surf = self.hint_font.render(name, False, COLOR_TEXT)
+        self.screen.blit(name_surf, (text_x, cell.top + 2))
+        y = cell.top + 26
+        for line in self._wrap_text(effect, self.small_font, cell.right - text_x - 6):
+            line_surf = self.small_font.render(line, False, COLOR_HINT)
+            self.screen.blit(line_surf, (text_x, y))
+            y += 16
 
     def _draw_hud_preview(self, model: GameModel, window: pygame.Rect, top: int) -> int:
         """Draws the real HUD band, a bit smaller, with a caption under each part of player 1's panel.
@@ -534,8 +670,8 @@ class GameView:
             caption_surf = self.small_font.render(caption, False, COLOR_HINT)
             self.screen.blit(caption_surf, caption_surf.get_rect(midtop=(x, caption_y)))
 
-        note = self.small_font.render("grey flag = checkpoint still to cross   ·   green flag = crossed this lap",
-                                      False, COLOR_TEXT)
+        note = self.small_font.render("grey flag = checkpoint still to cross   ·   green flag = crossed this lap   ·   "
+                                      "item = the item you hold   ·   traps = traps left", False, COLOR_TEXT)
         self.screen.blit(note, note.get_rect(midtop=(window.centerx, band_bottom + 54)))
         return band_bottom + 70
 
@@ -569,41 +705,50 @@ class GameView:
         lines.append(current)
         return lines
 
+    def _picture(self, part: str, size: int) -> pygame.Surface:
+        """Square picture of one thing of the game: a terrain ("grass"), a block on a road tile
+        ("blocks/boost") or an item image alone ("items/star")"""
+        if part.startswith("items/"):
+            picture = pygame.Surface((size, size), pygame.SRCALPHA)
+            image = self.assets.get(part)
+            if image is not None:
+                # scale and not smoothscale: pixel art images, smoothscale would make them blurry
+                picture.blit(pygame.transform.scale(image, (size, size)), (0, 0))
+            return picture
+        tile = pygame.Surface((TILE_SIZE, TILE_SIZE))
+        if part in TERRAIN_TYPES:
+            self.circuit_renderer.draw_terrain(tile, part, 0, 0)
+        else:
+            self.circuit_renderer.draw_terrain(tile, "road", 0, 0)
+            self.circuit_renderer._draw_block(tile, part.removeprefix("blocks/"), 0, 0)
+        return pygame.transform.smoothscale(tile, (size, size))
+
     def _rule_icon(self, parts: list[str]) -> pygame.Surface:
-        """Small picture of a rule made of tiles of the game, from left to right.
-        A part is a terrain ("grass"), a block on the road ("checkpoint") or "->" for an arrow"""
+        """Picture of a rule made of pictures of the game from left to right (see _picture),
+        "->" draws an arrow between two of them"""
         icon = pygame.Surface((RULE_ICON_WIDTH, RULE_ICON_SIZE), pygame.SRCALPHA)
         widths = [RULE_ICON_SIZE // 2 if part == "->" else RULE_ICON_SIZE for part in parts]
-        x = (RULE_ICON_WIDTH - sum(widths) - 4 * (len(parts) - 1)) // 2
+        x = (RULE_ICON_WIDTH - sum(widths) - 6 * (len(parts) - 1)) // 2
         for part, width in zip(parts, widths):
             if part == "->":
                 mid = RULE_ICON_SIZE // 2
-                pygame.draw.polygon(icon, COLOR_TEXT, [(x + 4, mid - 8), (x + width - 2, mid), (x + 4, mid + 8)])
+                pygame.draw.polygon(icon, COLOR_TEXT, [(x + 4, mid - 10), (x + width - 2, mid), (x + 4, mid + 10)])
             else:
-                tile = pygame.Surface((TILE_SIZE, TILE_SIZE))
-                if part in TERRAIN_TYPES:
-                    self.circuit_renderer.draw_terrain(tile, part, 0, 0)
-                else:
-                    self.circuit_renderer.draw_terrain(tile, "road", 0, 0)
-                    self.circuit_renderer._draw_block(tile, part, 0, 0)
-                icon.blit(pygame.transform.smoothscale(tile, (RULE_ICON_SIZE, RULE_ICON_SIZE)), (x, 0))
-            x += width + 4
+                icon.blit(self._picture(part, RULE_ICON_SIZE), (x, 0))
+            x += width + 6
         return icon
 
-    def _bump_icon(self, designs: list[str]) -> pygame.Surface:
-        """Small picture of the two chosen cars driving into each other"""
+    def _hearts_icon(self) -> pygame.Surface:
+        """Picture of the health: 3 full hearts and 2 lost ones, like in the HUD"""
         icon = pygame.Surface((RULE_ICON_WIDTH, RULE_ICON_SIZE), pygame.SRCALPHA)
-        # the car images point up: -90 turns the first one to the right, 90 the second one to the left
-        for design, angle, x in [(designs[0], -90, RULE_ICON_WIDTH // 2 - 2), (designs[1], 90, RULE_ICON_WIDTH // 2 + 2)]:
-            image = self.assets.get(f"cars/{design}")
-            if image is None:
-                continue
-            image = pygame.transform.smoothscale(image, (RULE_ICON_SIZE * 4 // 5, RULE_ICON_SIZE * 3 // 2))
-            image = pygame.transform.rotate(image, angle)
-            if angle < 0:
-                icon.blit(image, image.get_rect(midright=(x, RULE_ICON_SIZE // 2)))
-            else:
-                icon.blit(image, image.get_rect(midleft=(x, RULE_ICON_SIZE // 2)))
+        if self.hud.heart is None:
+            return icon
+        size = RULE_ICON_SIZE * 2 // 3
+        full = pygame.transform.scale(self.hud.heart, (size, size))
+        empty = pygame.transform.scale(self.hud.empty_heart, (size, size))
+        x = (RULE_ICON_WIDTH - 5 * (size + 6)) // 2
+        for i in range(5):
+            icon.blit(full if i < 3 else empty, (x + i * (size + 6), (RULE_ICON_SIZE - size) // 2))
         return icon
 
     def _draw_keyboard(self, keys: list[tuple], center_x: int, top: int) -> None:

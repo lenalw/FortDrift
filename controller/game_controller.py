@@ -124,11 +124,14 @@ class GameController:
                 self.model.state = GameState.RACING
 
     def handle_rules_key(self, key: int) -> None:
-        """Rules window before the race: Enter starts the countdown, Esc goes back to the car menu"""
+        """Rules pages before the race: Enter goes to the next page (the last one starts the countdown),
+        Esc goes back one page (the first one goes back to the car menu)"""
         if key == pygame.K_RETURN:
-            self.model.start_countdown()
+            if not self.view.move_rules_page(1):
+                self.model.start_countdown()
         elif key == pygame.K_ESCAPE:
-            self.model.state = GameState.CAR
+            if not self.view.move_rules_page(-1):
+                self.model.state = GameState.CAR
 
     def handle_finished_key(self, key: int) -> None:
         """End screen: Enter goes back to the main menu, for a new race with new players"""
@@ -210,7 +213,8 @@ class GameController:
             player.fix_empty_name()
         self.model.load_circuit(self.model.get_circuit_name())
         self.view.set_cars(self.model.cars)
-        # the rules window comes first, then the countdown, then the race
+        # the rules pages come first, then the countdown, then the race
+        self.view.reset_rules_page()
         self.model.state = GameState.RULES
 
     def update(self) -> None:
