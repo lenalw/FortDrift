@@ -205,10 +205,13 @@ LETTER_TO_BLOCK = {"C": "checkpoint", "F": "finish", "B": "boost", "1": "start_1
                    "O": "barrel", "L": "oil", "H": "repair", "?": "item"}
 # --- Colors blocks (used when there is no image in assets/blocks/) ---
 BLOCK_COLORS = {
-    "checkpoint": (0, 180, 255, 90), #4th value = transparency (0-255)
+    "checkpoint": (240, 240, 240), #dashed line across the road
     "boost": (255, 140, 0),
     "finish_light": (240, 240, 240),
     "finish_dark": (20, 20, 20),
     "start": (240, 240, 240),
 }
 FINISH_SQUARES = 4 #the finish tile is a 4x4 checkerboard
+DASH_LENGTH = 8 #length of one dash of the checkpoint line (the gap after it has the same length)
+CHECKPOINT_LINE_WIDTH = 4
+CHECKPOINT_FLAG_SIZE = 24 #the flag images are 16 px pixel art, a bit bigger than that

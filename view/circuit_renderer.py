@@ -1,6 +1,7 @@
 import pygame
 from constants import (
-    TILE_SIZE, TERRAIN_TYPES, LETTER_TO_BLOCK, BLOCK_COLORS, FINISH_SQUARES
+    TILE_SIZE, TERRAIN_TYPES, LETTER_TO_BLOCK, BLOCK_COLORS, FINISH_SQUARES,
+    DASH_LENGTH, CHECKPOINT_LINE_WIDTH, CHECKPOINT_FLAG_SIZE
 )
 from model.circuit import Circuit
 from view.asset_manager import AssetManager
@@ -21,9 +22,11 @@ class CircuitRenderer:
             if image is not None:
                 self.block_images[block] = pygame.transform.scale(image, (TILE_SIZE, TILE_SIZE))
 
-        #SRCALPHA so the checkpoint can be see-through
-        self.checkpoint_overlay = pygame.Surface((TILE_SIZE, TILE_SIZE), pygame.SRCALPHA)
-        self.checkpoint_overlay.fill(BLOCK_COLORS["checkpoint"])
+        #same grey flag as in the HUD, it does not wave here because the circuit is drawn only once
+        self.checkpoint_flag = None
+        flag = assets.get("items/flag_gray_1")
+        if flag is not None:
+            self.checkpoint_flag = pygame.transform.scale(flag, (CHECKPOINT_FLAG_SIZE, CHECKPOINT_FLAG_SIZE))
 
         #the circuit does not change during a race: it is drawn once on this surface, then only pasted each frame
         #(and the random tile images stay the same instead of changing every frame)
@@ -50,8 +53,26 @@ class CircuitRenderer:
 
         for row_idx, row in enumerate(circuit.grid):
             for col_idx, tile in enumerate(row):
-                if tile.block is not None:
-                    self._draw_block(self.background, tile.block.get_name(), col_idx * TILE_SIZE, row_idx * TILE_SIZE)
+                if tile.block is None:
+                    continue
+                x = col_idx * TILE_SIZE
+                y = row_idx * TILE_SIZE
+                if tile.block.get_name() == "checkpoint":
+                    #a checkpoint next to another one on the left or right -> the band is horizontal
+                    left = self._is_checkpoint(circuit, col_idx - 1, row_idx)
+                    right = self._is_checkpoint(circuit, col_idx + 1, row_idx)
+
+                    if left or right:
+                        #a flag only at the ends of the band, so 2 flags per checkpoint
+                        self._draw_block(self.background, "checkpoint", x, y, True, not left, not right)
+
+                    else:
+                        up = self._is_checkpoint(circuit, col_idx, row_idx - 1)
+                        down = self._is_checkpoint(circuit, col_idx, row_idx + 1)
+                        self._draw_block(self.background, "checkpoint", x, y, False, not up, not down)
+
+                else:
+                    self._draw_block(self.background, tile.block.get_name(), x, y)
 
         self.background_circuit = circuit
         self.background_theme = self.theme
@@ -73,7 +94,7 @@ class CircuitRenderer:
             color = TERRAIN_TYPES.get(terrain, (255, 0, 255))
             pygame.draw.rect(screen, color, (x, y, TILE_SIZE, TILE_SIZE))
 
-    def _draw_block(self, screen: pygame.Surface, block: str, x: int, y: int) -> None:
+    def _draw_block(self, screen: pygame.Surface, block: str, x: int, y: int, horizontal: bool = True, flag_start: bool = True, flag_end: bool = True) -> None:
         """Draws one block with its image, or a simple shape if there is no image yet"""
         image = self.block_images.get(block)
         if image is not None:
@@ -86,10 +107,43 @@ class CircuitRenderer:
             rect = (x + margin, y + margin, TILE_SIZE - 2 * margin, TILE_SIZE - 2 * margin)
             pygame.draw.rect(screen, BLOCK_COLORS["boost"], rect, border_radius=6)
         elif block == "checkpoint":
-            screen.blit(self.checkpoint_overlay, (x, y))
+            self._draw_checkpoint(screen, x, y, horizontal, flag_start, flag_end)
         elif block.startswith("start"):
             #last param = border width so only the outline is drawn
             pygame.draw.rect(screen, BLOCK_COLORS["start"], (x, y, TILE_SIZE, TILE_SIZE), 3)
+
+    def _draw_checkpoint(self, screen: pygame.Surface, x: int, y: int,
+                         horizontal: bool, flag_start: bool, flag_end: bool) -> None:
+        """Draws one checkpoint tile: a dashed line across the road and a flag at each end of the band
+        horizontal: True if the band is horizontal (so the line too)
+        flag_start, flag_end: True to put a flag on the left/top and right/bottom side of the tile"""
+        color = BLOCK_COLORS["checkpoint"]
+        cx = x + TILE_SIZE // 2
+        cy = y + TILE_SIZE // 2
+
+        #one dash then a gap of the same length
+        for i in range(0, TILE_SIZE, 2 * DASH_LENGTH):
+            if horizontal:
+                pygame.draw.line(screen, color, (x + i, cy), (x + i + DASH_LENGTH, cy), CHECKPOINT_LINE_WIDTH)
+            else:
+                pygame.draw.line(screen, color, (cx, y + i), (cx, y + i + DASH_LENGTH), CHECKPOINT_LINE_WIDTH)
+
+        if self.checkpoint_flag is None:
+            return
+        
+        #the flags stand on the line, on the edges of the tile
+        if horizontal:
+            flag_y = cy - CHECKPOINT_FLAG_SIZE
+            if flag_start:
+                screen.blit(self.checkpoint_flag, (x, flag_y))
+            if flag_end:
+                screen.blit(self.checkpoint_flag, (x + TILE_SIZE - CHECKPOINT_FLAG_SIZE, flag_y))
+        else:
+            flag_x = cx - CHECKPOINT_FLAG_SIZE // 2
+            if flag_start:
+                screen.blit(self.checkpoint_flag, (flag_x, y))
+            if flag_end:
+                screen.blit(self.checkpoint_flag, (flag_x, y + TILE_SIZE - CHECKPOINT_FLAG_SIZE))
 
     def _draw_checkerboard(self, screen: pygame.Surface, x: int, y: int) -> None:
         """Draws the finish line as a black and white checkerboard"""
@@ -102,3 +156,11 @@ class CircuitRenderer:
                 else:
                     color = BLOCK_COLORS["finish_dark"]
                 pygame.draw.rect(screen, color, (x + i * size, y + j * size, size, size))
+
+    #helper functions
+    def _is_checkpoint(self, circuit: Circuit, col: int, row: int) -> bool:
+        """Returns True if the tile at (col, row) exists and holds a checkpoint"""
+        tile = circuit.get_tile(col, row)
+        if tile is None or tile.block is None:
+            return False
+        return tile.block.get_name() == "checkpoint"
