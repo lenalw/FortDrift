@@ -94,3 +94,5 @@ Car physics, terrains, controls and HUD: Claude (Anthropic) was used as a tutor 
 - Car-to-car collision (`Car.collide_with`, `mass` of each preset): the code was written with AI, then tested in game.
 
 - Rules window and 3-2-1 countdown (`view/game_view.py`, countdown in `model/game_model.py`, `RULES` and `COUNTDOWN` states in `controller/game_controller.py`): I chose what to show and how it should look (one numbered card with a picture per rule, the same keyboard map for both players with their own keys, Left Ctrl to respawn for player 1). AI was used to write the base code from these choices, then I reviewed it and modified it to my liking.
+
+- `docs/UML.md` (UML class diagram of the whole project): lots of help from AI from the code (classes, attributes, methods, inheritance and links between the classes), then checked against the code by the team.
