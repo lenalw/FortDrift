@@ -71,7 +71,10 @@ python -m unittest discover -s tests -v
 ### Font
 
 - **Jersey 10** by The Soft Type Project Authors ([github.com/scfried/soft-type-jersey](https://github.com/scfried/soft-type-jersey)), licensed under the SIL Open Font License 1.1 (see `assets/fonts/OFL.txt`)
+### Sounds
 
+- **Countdown** (`assets/sounds/countdown.mp3`): the countdown sound of *Mario Kart 8*, © Nintendo. It does not belong to us, it is only used for this school project, with no commercial use. Our game is inspired by Mario Kart (items, `?` blocks, banana, star, blue shell), but all its code and the other images and sounds are ours.
+- If `countdown.mp3` is removed, the game plays original beeps instead (`countdown_beep.wav` and `countdown_go.wav`), generated with a Python script.
 # Note on IA usage
 
 ## Lena
@@ -115,3 +118,23 @@ Car physics, terrains, controls and HUD: Claude (Anthropic) was used as a tutor 
 - Rules window and 3-2-1 countdown (`view/game_view.py`, countdown in `model/game_model.py`, `RULES` and `COUNTDOWN` states in `controller/game_controller.py`): I chose what to show and how it should look (one numbered card with a picture per rule, the same keyboard map for both players with their own keys, Left Ctrl to respawn for player 1). AI was used to write the base code from these choices, then I reviewed it and modified it to my liking.
 
 - `docs/UML.md` (UML class diagram of the whole project): lots of help from AI from the code (classes, attributes, methods, inheritance and links between the classes), then checked against the code by the team.
+
+
+
+## Ines
+
+Circuit loading, blocks, race logic, special blocks, obstacles, car health, items, traps and tests: Claude (Anthropic) was used as a tutor and helper.
+
+
+- `model/block.py`, `model/race.py`, `model/circuit.py`: I chose the features (what each block does, how laps and checkpoints work, going back to the last checkpoint). AI proposed the class structure (abstract `Block` class, `SpecialBlock` parent class, `Race` class) and wrote a first version of the code, which I added commit by commit, tested in game and fixed when it did not work.
+
+
+- Items and traps (`model/item.py`, `model/track_object.py`, `?` blocks): inspired by Mario Kart. I chose the items and the rules (one item at a time, 3 traps per player and per race, keys X C V / I O P). AI wrote a first version of the code (abstract `Item` and `TrackObject` classes, random item with rarity weights).
+
+- `circuits/special_blocks.txt`, the `?` blocks on every track and the previews in `assets/circuits/`: the grids were designed with AI.
+
+- Images of the blocks (`assets/blocks/`, except `finish.png`) and of the mushroom, banana, bomb and star (`assets/items/`): drawn with AI-generated pygame code.
+
+- Countdown: AI generated the beeps (`countdown_beep.wav`, `countdown_go.wav`) with a Python script, and wrote the code that plays the Mario Kart 8 countdown (see Credits) or the beeps if it is missing.
+
+- `tests/`: AI wrote the unit tests for the race, the circuit, the blocks, the car health and the items. Writing them found a real bug (checkpoints did not cancel the special block effects) that I fixed.
