@@ -61,9 +61,16 @@ class GameController:
                 self.handle_keydown(event)
 
     def handle_keydown(self, event: pygame.event.Event) -> None:
-        """Sends a key press to the handler of the current screen"""
+        """Sends a key press to the handler of the current screen.
+        F2 mutes the sounds on every screen, F1 opens the rules on every screen but the title screen"""
         key = event.key
         state = self.model.state
+        if key == pygame.K_F2:
+            self.view.toggle_mute()
+            return
+        if key == pygame.K_F1 and state not in (GameState.MENU, GameState.RULES):
+            self.open_rules()
+            return
         if state == GameState.MENU:
             self.handle_menu_key(key)
 
@@ -93,16 +100,11 @@ class GameController:
         """During the race, Esc pauses it and asks the players if they really want to quit,
         Left Ctrl (player 1) and Right Ctrl (player 2) send the car back to its last checkpoint,
         Space (player 1) and Enter (player 2) use their item,
-        X C V (player 1) and I O P (player 2) drop a trap (see TRAP_KEYS),
-        F1 opens the rules and controls pages"""
+        X C V (player 1) and I O P (player 2) drop a trap (see TRAP_KEYS)"""
         if key == pygame.K_ESCAPE:
             self.view.reset_quit_choice()
             # the model only moves the cars in RACING, so the race is frozen while PAUSED
             self.model.state = GameState.PAUSED
-        elif key == pygame.K_F1:
-            # the race is frozen while the rules are open (the model only moves the cars in RACING)
-            self.view.reset_rules_page(from_race=True)
-            self.model.state = GameState.RULES
         elif key == pygame.K_LCTRL:
             self.model.respawn_player(0)  # player 1 goes back to its last checkpoint
         elif key == pygame.K_RCTRL:
@@ -130,25 +132,36 @@ class GameController:
 
     def handle_rules_key(self, key: int) -> None:
         """Rules pages: Enter goes to the next page (the last one closes the rules), Esc goes back one page,
-        Tab or F1 close the rules at once. Esc on the first page goes back to the car menu,
-        or to the race if the rules were opened with F1"""
+        Tab or F1 close the rules at once. Esc on the first page goes back to the car menu
+        before the first race, or closes the rules if they were opened with F1"""
         if key == pygame.K_RETURN:
             if not self.view.move_rules_page(1):
                 self.close_rules()
         elif key == pygame.K_ESCAPE:
             if self.view.move_rules_page(-1):
                 return
-            if self.view.rules_from_race:
-                self.close_rules()
-            else:
+            if self.view.rules_back_to is None:
                 self.model.state = GameState.CAR
+            else:
+                self.close_rules()
         elif key in (pygame.K_TAB, pygame.K_F1):
             self.close_rules()
 
+    def open_rules(self) -> None:
+        """F1: shows the rules pages, they will go back to the current screen when they close.
+        The race is frozen while they are open (the model only moves the cars in RACING)"""
+        self.view.reset_rules_page(back_to=self.model.state)
+        self.model.state = GameState.RULES
+
     def close_rules(self) -> None:
-        """Leaves the rules: they are not shown again before the next races, then 3, 2, 1"""
-        self.model.rules_seen = True
-        self.model.start_countdown()
+        """Leaves the rules. Before the first race or during the race: 3, 2, 1, and the rules
+        are not shown again before the next races. Opened from a menu: back to that menu"""
+        back_to = self.view.rules_back_to
+        if back_to in (None, GameState.RACING, GameState.COUNTDOWN):
+            self.model.rules_seen = True
+            self.model.start_countdown()
+        else:
+            self.model.state = back_to
 
     def handle_finished_key(self, key: int) -> None:
         """End screen: Enter goes back to the main menu, for a new race with new players"""

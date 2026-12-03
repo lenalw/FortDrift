@@ -58,7 +58,11 @@ Enter to confirm, Esc to go back. During the race, Esc pauses the game and asks 
 
 Before the first race, the rules are shown on 4 pages (controls, how to play, terrains, blocks, items and traps):
 Enter for the next page, Esc for the previous one, Tab to skip them. They are not shown again before the next races,
-but F1 opens them at any time during the race (the race is paused while they are open, then a new 3-2-1 starts).
+but F1 opens them on every screen except the title screen. Closing them goes back to that screen
+(during the race, the race is paused while they are open, then a new 3-2-1 starts).
+
+F2 turns the sounds off or back on, on every screen. On every screen except the title screen, the two round
+buttons in the bottom right corner remind the players of F1 (rules) and F2 (sound).
 
 ## Tests
 

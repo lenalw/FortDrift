@@ -121,6 +121,8 @@ class GameView:
         self.beep_sound = self._load_sound("countdown_beep.wav")
         self.go_sound = self._load_sound("countdown_go.wav")
         self.last_countdown_number = None  # number that already beeped, so each number beeps once
+        # True when the players turned the sounds off with F2
+        self.muted = False
 
         self.small_font = pygame.font.Font(FONT_PATH, SMALL_FONT_SIZE)
         self.assets = AssetManager()
@@ -135,8 +137,9 @@ class GameView:
         self.car_focus = 0
         # page of the rules shown before the race (index in RULES_PAGES)
         self.rules_page = 0
-        # True when the rules were opened with F1 during the race (they go back to the race, not to the car menu)
-        self.rules_from_race = False
+        # screen the rules go back to when they close, if they were opened with F1
+        # (None: the rules shown before the first race, they lead to the 3, 2, 1)
+        self.rules_back_to = None
 
         # selected button of the "quit the race?" window, No by default so a quick Enter does not quit
         self.quit_yes = False
@@ -213,8 +216,9 @@ class GameView:
             self._draw_quit_confirm()
 
         elif model.state == GameState.RULES:
-            # the circuit and the cars on their start are visible behind the rules
-            self._draw_racing(model)
+            # opened before or during the race: the circuit and the cars stay visible behind the rules
+            if self.rules_back_to in (None, GameState.RACING, GameState.PAUSED, GameState.COUNTDOWN):
+                self._draw_racing(model)
             self._draw_rules(model)
 
         elif model.state == GameState.COUNTDOWN:
@@ -234,6 +238,11 @@ class GameView:
             # same idea as the pause: the end of the race stays visible behind the results
             self._draw_racing(model)
             self._draw_finished(model)
+
+        # F1 (rules) and F2 (sound) buttons on every screen but the title screen
+        if model.state != GameState.MENU:
+            self._draw_info_badge()
+            self._draw_sound_badge()
 
     def _draw_menu(self, model: GameModel) -> None:
         """Draws the title screen: the FORTDRIFT logo, a car drifting across the screen
@@ -303,17 +312,34 @@ class GameView:
         self.screen.blit(self.track_surface, (0, HUD_HEIGHT))
 
         self.hud.draw(self.screen, model.cars, [player.name for player in model.players], model.race, model.race_frames)
-        self._draw_info_badge()
 
-    def _draw_info_badge(self) -> None:
-        """Small "i" in the bottom right corner of the race, to remind the players that F1 shows the rules"""
-        center = (WINDOW_WIDTH - 36, WINDOW_HEIGHT - 36)
+    def _draw_badge(self, center: tuple[int, int], key_name: str) -> None:
+        """Round button of the bottom right corner, with the name of its key on its left"""
         pygame.draw.circle(self.screen, COLOR_BG, center, 18)
         pygame.draw.circle(self.screen, COLOR_PANEL_BORDER, center, 18, 3)
+        key = self.small_font.render(key_name, False, COLOR_TEXT)
+        self.screen.blit(key, key.get_rect(midright=(center[0] - 24, center[1])))
+
+    def _draw_info_badge(self) -> None:
+        """Small "i" in the bottom right corner, to remind the players that F1 shows the rules"""
+        center = (WINDOW_WIDTH - 36, WINDOW_HEIGHT - 36)
+        self._draw_badge(center, "F1")
         letter = self.hint_font.render("i", False, COLOR_TEXT)
         self.screen.blit(letter, letter.get_rect(center=center))
-        key = self.small_font.render("F1", False, COLOR_TEXT)
-        self.screen.blit(key, key.get_rect(midright=(center[0] - 24, center[1])))
+
+    def _draw_sound_badge(self) -> None:
+        """Speaker on the left of the "i": F2 turns the sounds off (the speaker is crossed out) or on"""
+        cx, cy = WINDOW_WIDTH - 100, WINDOW_HEIGHT - 36
+        self._draw_badge((cx, cy), "F2")
+        # speaker: a small box and a cone opening to the right
+        pygame.draw.rect(self.screen, COLOR_TEXT, (cx - 9, cy - 3, 5, 7))
+        pygame.draw.polygon(self.screen, COLOR_TEXT, [(cx - 5, cy - 3), (cx + 1, cy - 8), (cx + 1, cy + 8), (cx - 5, cy + 4)])
+        if self.muted:
+            # red cross over the speaker
+            pygame.draw.line(self.screen, (255, 70, 70), (cx - 11, cy - 11), (cx + 11, cy + 11), 3)
+        else:
+            # one sound wave in front of the cone
+            pygame.draw.arc(self.screen, COLOR_TEXT, (cx - 2, cy - 7, 12, 14), -1.0, 1.0, 2)
 
     def change_theme(self, direction: int) -> None:
         """Selects the next (+1) or previous (-1) theme, looping at the ends"""
@@ -338,10 +364,11 @@ class GameView:
         self.rules_page = new_page
         return True
 
-    def reset_rules_page(self, from_race: bool = False) -> None:
-        """The rules always start on their first page (the controls)"""
+    def reset_rules_page(self, back_to: str | None = None) -> None:
+        """The rules always start on their first page (the controls).
+        back_to: the screen where F1 was pressed, None before the first race"""
         self.rules_page = 0
-        self.rules_from_race = from_race
+        self.rules_back_to = back_to
 
     def toggle_quit_choice(self) -> None:
         """Switches the selected button of the quit window between Yes and No (if player Esc during the game)"""
@@ -595,13 +622,13 @@ class GameView:
             self._draw_legend_page(window, LEGEND_SECTIONS)
 
         is_last = self.rules_page == len(RULES_PAGES) - 1
-        if self.rules_from_race:
-            # opened with F1 during the race: the race goes on after the rules
-            enter_text = "back to the race" if is_last else "next page"
-            hint_text = f"Enter : {enter_text}   ·   Esc : back   ·   F1 : back to the race"
-        else:
+        if self.rules_back_to is None:
             enter_text = "start the race" if is_last else "next page"
             hint_text = f"Enter : {enter_text}   ·   Tab : skip   ·   Esc : back"
+        else:
+            # opened with F1: closing them goes back to the screen where F1 was pressed
+            enter_text = "close" if is_last else "next page"
+            hint_text = f"Enter : {enter_text}   ·   Esc : back   ·   F1 : close the rules"
         hint = self.hint_font.render(hint_text, False, COLOR_HINT)
         self.screen.blit(hint, hint.get_rect(center=(window.centerx, window.bottom - 28)))
 
@@ -619,7 +646,7 @@ class GameView:
         tips = [
             "Hold brake while turning to drift",
             "Respawn sends you back to your last checkpoint",
-            "Esc during the race pauses the game",
+            "Esc during the race pauses the game, F2 turns the sound off or on",
         ]
         y = window.top + 540
         for tip in tips:
@@ -630,7 +657,7 @@ class GameView:
     def _draw_how_to_play_page(self, model: GameModel, window: pygame.Rect) -> None:
         """Page 2: 6 rule cards with a picture each, then the HUD with a caption under each part"""
         rules = [
-            (self._rule_icon(["blocks/finish"]), f"Be the first to finish {model.race.total_laps} laps"),
+            (self._rule_icon(["blocks/finish"]), f"Be the first to finish {model.nb_laps} laps"),
             (self._rule_icon(["blocks/checkpoint", "->", "blocks/finish"]),
              "Cross every checkpoint, then the finish line, or the lap won't count"),
             (self._rule_icon(["void", "->", "blocks/checkpoint"]),
@@ -647,6 +674,8 @@ class GameView:
                                window.top + 70 + row * (RULE_CARD_HEIGHT + RULE_CARD_GAP),
                                card_width, RULE_CARD_HEIGHT)
             self._draw_rule_card(i + 1, icon, text, card)
+        if model.race is None:
+            return   # opened from a menu before any race: there is no HUD to show yet
         self._draw_hud_preview(model, window, window.top + 70 + 2 * (RULE_CARD_HEIGHT + RULE_CARD_GAP) + 10)
 
     def _draw_legend_page(self, window: pygame.Rect, sections: list) -> None:
@@ -822,11 +851,17 @@ class GameView:
         except pygame.error:
             return None  # no sound card, or a file pygame can't read
 
-    @staticmethod
-    def _play(sound: pygame.mixer.Sound | None) -> None:
-        """Plays a sound if it could be loaded (the game also works without sound)"""
-        if sound is not None:
+    def _play(self, sound: pygame.mixer.Sound | None) -> None:
+        """Plays a sound if it could be loaded (the game also works without sound) and the game is not muted"""
+        if sound is not None and not self.muted:
             sound.play()
+
+    def toggle_mute(self) -> None:
+        """Turns the sounds off, or back on. Turning them off also stops the sounds already playing"""
+        self.muted = not self.muted
+        # get_init is None when there is no sound card: nothing to stop then
+        if self.muted and pygame.mixer.get_init():
+            pygame.mixer.stop()
 
     def _draw_big_center_text(self, text: str, color: tuple[int, int, int]) -> None:
         """Draws a big text in the middle of the screen with a dark outline (countdown, GO!)"""

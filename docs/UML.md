@@ -28,6 +28,7 @@ classDiagram
         +race_frames: int
         +lap_end_frames: list
         +countdown_frames: int
+        +rules_seen: bool
         +load_circuit(name)
         +spawn_cars()
         +update()
@@ -293,6 +294,9 @@ classDiagram
         +track_surface: Surface
         +car_focus: int
         +quit_yes: bool
+        +rules_page: int
+        +rules_back_to: str
+        +muted: bool
         +draw(model)
         +set_theme(theme)
         +change_theme(direction)
@@ -302,6 +306,9 @@ classDiagram
         +reset_car_focus()
         +toggle_quit_choice()
         +reset_quit_choice()
+        +move_rules_page(direction) bool
+        +reset_rules_page(back_to)
+        +toggle_mute()
         -_draw_menu(model)
         -_draw_racing(model)
         -_draw_rules(model)
@@ -402,6 +409,8 @@ classDiagram
         +handle_racing_key(key)
         +handle_pause_key(key)
         +handle_finished_key(key)
+        +open_rules()
+        +close_rules()
         +start_race()
         +update()
         +apply_input(car, player_input)
