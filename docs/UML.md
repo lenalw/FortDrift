@@ -154,6 +154,7 @@ classDiagram
         <<abstract>>
         +respawns_car: bool$
         +is_solid: bool$
+        +fall_damage: float$
         +traction: float
         +drift_threshold: float
         +drift_friction: float
@@ -165,6 +166,7 @@ classDiagram
     class Dirt
     class Ice
     class Void
+    class Water
     class Wall
     class Tree
     Terrain <|-- Road
@@ -172,6 +174,7 @@ classDiagram
     Terrain <|-- Dirt
     Terrain <|-- Ice
     Terrain <|-- Void
+    Void <|-- Water
     Terrain <|-- Wall
     Wall <|-- Tree
 

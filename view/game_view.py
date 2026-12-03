@@ -65,6 +65,7 @@ LEGEND_TERRAINS = [
     ("dirt", "Dirt", "accelerates and brakes less, a slide lasts long"),
     ("ice", "Ice", "almost no grip: you slide all the time"),
     ("void", "Void", "you fall and go back to your last checkpoint"),
+    ("water", "Water", "like the void, but you also lose a heart"),
     ("wall", "Wall", "you bounce off, a hard hit costs hearts"),
     ("tree", "Tree", "same as a wall"),
 ]
@@ -635,7 +636,7 @@ class GameView:
             (self._rule_icon(["void", "->", "blocks/checkpoint"]),
              "Fall in the void and you go back to your last checkpoint"),
             (self._rule_icon(["grass", "ice"]), "Brake while turning to drift. Grass and ice are slippery"),
-            (self._hearts_icon(), "Walls, bumps, barrels and bombs cost hearts. Fewer hearts = lower top speed"),
+            (self._hearts_icon(), "Walls, bumps, barrels, bombs and water cost hearts. Fewer hearts = lower top speed"),
             (self._rule_icon(["blocks/repair", "items/star"]),
              "A repair station gives your hearts back, the star makes you invincible"),
         ]

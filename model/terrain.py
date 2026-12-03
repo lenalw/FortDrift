@@ -1,4 +1,5 @@
-from abc import ABC, abstractmethod 
+from abc import ABC, abstractmethod
+from constants import WATER_DAMAGE
 
 class Terrain(ABC):
     """
@@ -9,10 +10,12 @@ class Terrain(ABC):
     - ground_friction: fraction of speed kept each frame (lower = the ground slows the car more).
     - respawns_car: True if a car on this terrain must go back to its last checkpoint.
     - is_solid: True if cars can't drive into this terrain and bounce off it instead.
+    - fall_damage: HP lost by a car that falls in this terrain (only used if respawns_car).
     """
 
-    # most terrains just change the physics, only Void sends the car back
+    # most terrains just change the physics, only Void (and Water) send the car back
     respawns_car = False
+    fall_damage = 0.0
     # most terrains can be driven on, only walls (and trees) block the car
     is_solid = False
 
@@ -82,6 +85,15 @@ class Void(Terrain): # Void: the car falls, it goes back to its last checkpoint 
     def get_name(self) -> str:
         return "void"
 
+
+class Water(Void): # Water: like the void, but the car also loses a heart when it falls in
+
+    fall_damage = WATER_DAMAGE
+
+    def get_name(self) -> str:
+        return "water"
+
+
 class Wall(Terrain): # Wall: solid, the car can't drive into it and bounces off.
 
     is_solid = True
@@ -100,7 +112,7 @@ class Tree(Wall): # Tree: behaves exactly like a wall, only its name (and so its
     def get_name(self) -> str:
         return "tree"
     
-TERRAINS = {"road": Road(), "grass": Grass(), "dirt": Dirt(), "ice": Ice(), "void": Void(), "wall": Wall(), "tree": Tree()}
+TERRAINS = {"road": Road(), "grass": Grass(), "dirt": Dirt(), "ice": Ice(), "void": Void(), "water": Water(), "wall": Wall(), "tree": Tree()}
 
 def get_terrain(name: str) -> Terrain:
     """Returns the Terrain object for a tile's terrain name (road if it has no physics yet)."""

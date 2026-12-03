@@ -40,6 +40,7 @@ MIN_SPEED_FACTOR = 0.5    # at 0 HP the car keeps half of its top speed, so it c
 WALL_DAMAGE = 4           # HP lost per unit of speed above MIN_HIT_SPEED when hitting a wall
 MIN_HIT_SPEED = 1.0       # slower hits (scraping along a wall) do no damage
 CAR_HIT_DAMAGE = 3        # HP lost per unit of impulse when two cars hit each other
+WATER_DAMAGE = 20         # HP lost when falling in the water: one heart of the HUD (5 hearts for 100 HP)
 class GameState:
     MENU = "menu"
     RACING = "racing"

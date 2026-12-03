@@ -118,7 +118,9 @@ class GameModel:
             car.update(self.get_terrain_at)
 
             # after moving: the car may now be in the void or on a block
-            if self.get_terrain_at(car.x, car.y).respawns_car:
+            terrain = self.get_terrain_at(car.x, car.y)
+            if terrain.respawns_car:
+                car.take_damage(terrain.fall_damage)   # the water costs a heart, the void nothing
                 self.race.respawn(player, car)
             else:
                 tile = self.circuit.get_tile_at_pixel(car.x, car.y)
