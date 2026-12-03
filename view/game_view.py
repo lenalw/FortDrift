@@ -5,7 +5,8 @@ from constants import (
     COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER,
     COLOR_HINT, GameState, FONT_PATH, FONT_SIZE, HINT_FONT_SIZE, TERRAIN_TYPES,
     PREVIEW_WIDTH, PREVIEW_HEIGHT, HUD_MARGIN, TIMER_WIDTH, CAR_PREVIEW_HEIGHT, BIG_FONT_SIZE, FLAG_WAVE_MS,
-    FINISH_FLAG_SIZE, MIN_LAPS, MAX_LAPS, FPS, GO_SECONDS, COUNTDOWN_FONT_SIZE, TRACK_OBJECT_SIZE, BOMB_RADIUS, ASSETS_DIR
+    FINISH_FLAG_SIZE, MIN_LAPS, MAX_LAPS, FPS, GO_SECONDS, COUNTDOWN_FONT_SIZE, TRACK_OBJECT_SIZE, BOMB_RADIUS, ASSETS_DIR,
+    SKID_MIN_FRAMES, SKID_FADE_MS, IMPACT_COOLDOWN
 )
 from model.car import Car
 from model.game_model import GameModel
@@ -121,6 +122,15 @@ class GameView:
         self.beep_sound = self._load_sound("countdown_beep.wav")
         self.go_sound = self._load_sound("countdown_go.wav")
         self.last_countdown_number = None  # number that already beeped, so each number beeps once
+
+        # race sounds: a skid loop while a car drifts, a hit when a car loses HP
+        self.skid_sound = self._load_sound("skid.ogg")
+        self.impact_sound = self._load_sound("impact.ogg")
+        self.skid_playing = False
+        #one value per player, filled in set_cars
+        self.drift_frames = [] #frames the car has been drifting
+        self.last_health = [] #HP of the car at the previous frame
+        self.impact_wait = [] #frames left before the car can play the impact sound again
         # True when the players turned the sounds off with F2
         self.muted = False
 
@@ -188,6 +198,9 @@ class GameView:
         """Draws the screen that matches model.state (the controller then shows it in the window)"""
         # ~~ Sabby : pygame.display.flip() moved from the end of this method to GameController.render (window fit fix)
         self.screen.fill(COLOR_BG)
+        #the race is frozen or over: the cars still drift in the model, but the skid sound must stop
+        if model.state != GameState.RACING:
+            self._stop_skid()
         if model.state == GameState.MENU:
             self._draw_menu(model)
 
@@ -202,6 +215,7 @@ class GameView:
 
         elif model.state == GameState.RACING:
             self._draw_racing(model)
+            self._update_race_sounds(model)
             if model.race_frames < GO_SECONDS * FPS:
                 self._draw_big_center_text("GO!", COLOR_PANEL_BORDER)
                 if self.last_countdown_number is not None:
@@ -390,8 +404,14 @@ class GameView:
         """ Sets the cars at the start of each new race based on the players choice"""
         self.skid_marks.clear()   # skid marks: new race starts with no marks
         self.cars = []
+        self.drift_frames = []
+        self.last_health = []
+        self.impact_wait = []
         for car in cars :
             self.cars.append(CarSprite(self.assets, car))
+            self.drift_frames.append(0)
+            self.last_health.append(car.health)
+            self.impact_wait.append(0)
 
     def _draw_theme_choice(self, model: GameModel) -> None:
         """Draws the theme menu: one tile of each terrain with the selected theme, and its name"""
@@ -851,14 +871,50 @@ class GameView:
         except pygame.error:
             return None  # no sound card, or a file pygame can't read
 
-    def _play(self, sound: pygame.mixer.Sound | None) -> None:
-        """Plays a sound if it could be loaded (the game also works without sound) and the game is not muted"""
+    def _play(self, sound: pygame.mixer.Sound | None, loops: int = 0) -> None:
+        """Plays a sound if it could be loaded (the game also works without sound) and the game is not muted
+        loops: how many more times the sound is played after the first one, -1 to play it until it is stopped"""
         if sound is not None and not self.muted:
-            sound.play()
+            sound.play(loops)
+
+    def _update_race_sounds(self, model: GameModel) -> None:
+        """Called every frame of the race: plays the skid sound while a car drifts,
+        and the impact sound when a car loses HP (wall, other car, barrel or bomb)"""
+        someone_drifts = False
+        for i, car in enumerate(model.cars):
+            if car.is_drifting:
+                self.drift_frames[i] += 1
+            else:
+                self.drift_frames[i] = 0
+            if self.drift_frames[i] >= SKID_MIN_FRAMES:
+                someone_drifts = True
+
+            if self.impact_wait[i] > 0:
+                self.impact_wait[i] -= 1
+            #the model does not say when a car hits something, but every hit removes HP
+            if car.health < self.last_health[i] and self.impact_wait[i] == 0:
+                self._play(self.impact_sound)
+                self.impact_wait[i] = IMPACT_COOLDOWN
+            self.last_health[i] = car.health
+
+        #one skid sound for both cars, started once and looped while someone drifts
+        if someone_drifts and not self.skid_playing:
+            self._play(self.skid_sound, -1)
+            self.skid_playing = True
+        elif not someone_drifts:
+            self._stop_skid()
+
+    def _stop_skid(self) -> None:
+        """Fades out the skid sound if it is playing"""
+        if self.skid_playing and self.skid_sound is not None:
+            self.skid_sound.fadeout(SKID_FADE_MS)
+        self.skid_playing = False
 
     def toggle_mute(self) -> None:
         """Turns the sounds off, or back on. Turning them off also stops the sounds already playing"""
         self.muted = not self.muted
+        #muting stops every sound and unmuting must start the skid loop again if a car drifts
+        self.skid_playing = False
         # get_init is None when there is no sound card: nothing to stop then
         if self.muted and pygame.mixer.get_init():
             pygame.mixer.stop()

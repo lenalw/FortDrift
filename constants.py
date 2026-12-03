@@ -7,6 +7,11 @@ FPS = 60
 COUNTDOWN_SECONDS = 3   # length of the 3, 2, 1 before the race
 GO_SECONDS = 0.8        # how long "GO!" stays on screen once the race started
 
+# --- race sounds ---
+SKID_MIN_FRAMES = 6 # a drift must last this many frames before the skid sound starts (no click on tiny slides)
+SKID_FADE_MS = 150 # the skid sound fades out instead of stopping at once
+IMPACT_COOLDOWN = FPS // 3 # frames between two impact sounds of the same car, so rubbing a wall plays it only once
+
 TILE_SIZE = 64
 GRID_COLS = 16
 GRID_ROWS = 12
