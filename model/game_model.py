@@ -38,6 +38,8 @@ class GameModel:
         self.lap_end_frames: list[list[int]] = [[], []]
         # frames left before the start, during the 3, 2, 1
         self.countdown_frames: int = 0
+        # True once the players went through (or skipped) the rules: they only see them before their first race
+        self.rules_seen: bool = False
         # bananas and bombs dropped on the track by the items
         self.track_objects: list[TrackObject] = []
 

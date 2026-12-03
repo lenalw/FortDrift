@@ -50,7 +50,7 @@ KEY_SIZE = 52
 KEY_GAP = 8
 KEY_ROW_HEIGHT = 82     # key + its caption under it
 SMALL_FONT_SIZE = 18
-RULES_PAGES = ["Controls", "How to play", "Blocks, items and traps"]   # pages shown before the race, in order
+RULES_PAGES = ["Controls", "How to play", "Terrains", "Blocks, items and traps"]   # pages shown before the race, in order
 RULE_CARD_HEIGHT = 170
 RULE_CARD_GAP = 12
 RULE_ICON_SIZE = 56      # height of the pictures of the rules (one tile)
@@ -58,7 +58,18 @@ RULE_ICON_WIDTH = 260    # room for up to 4 tiles side by side
 LEGEND_ICON_SIZE = 44    # pictures of the blocks, items and traps page
 LEGEND_ROW_HEIGHT = 76
 
-# blocks, items and traps of the 3rd page: (picture, name, what it does)
+# terrains of the 3rd page: a picture that is only a terrain name is drawn as that terrain's tile
+LEGEND_TERRAINS = [
+    ("road", "Road", "full grip: the fastest ground, hard to drift"),
+    ("grass", "Grass", "slows you down, the car slides easily"),
+    ("dirt", "Dirt", "accelerates and brakes less, a slide lasts long"),
+    ("ice", "Ice", "almost no grip: you slide all the time"),
+    ("void", "Void", "you fall and go back to your last checkpoint"),
+    ("wall", "Wall", "you bounce off, a hard hit costs hearts"),
+    ("tree", "Tree", "same as a wall"),
+]
+
+# blocks, items and traps of the 4th page: (picture, name, what it does)
 # a picture is "blocks/<name>" (drawn on a road tile) or "items/<name>" (image alone)
 LEGEND_BLOCKS = [
     ("blocks/boost", "Boost", "big burst of speed"),
@@ -82,6 +93,14 @@ LEGEND_TRAPS = [
     ("items/banana", "Banana peel", "a car on it loses most of its speed"),
     ("items/bomb", "Bomb", "explodes 2 seconds later, stops and hurts the cars around"),
     ("blocks/oil", "Oil slick", "a car on it slides and drifts"),
+]
+
+# sections of each legend page: (title, entries)
+TERRAIN_SECTIONS = [("The ground under your car", LEGEND_TERRAINS)]
+LEGEND_SECTIONS = [
+    ("Blocks on the track", LEGEND_BLOCKS),
+    ("Items: drive on a ? block, use it with Space / Enter", LEGEND_ITEMS),
+    ("Traps: 3 per race, drop them with X C V / I O P", LEGEND_TRAPS),
 ]
 
 class GameView:
@@ -115,6 +134,8 @@ class GameView:
         self.car_focus = 0
         # page of the rules shown before the race (index in RULES_PAGES)
         self.rules_page = 0
+        # True when the rules were opened with F1 during the race (they go back to the race, not to the car menu)
+        self.rules_from_race = False
 
         # selected button of the "quit the race?" window, No by default so a quick Enter does not quit
         self.quit_yes = False
@@ -281,6 +302,17 @@ class GameView:
         self.screen.blit(self.track_surface, (0, HUD_HEIGHT))
 
         self.hud.draw(self.screen, model.cars, [player.name for player in model.players], model.race, model.race_frames)
+        self._draw_info_badge()
+
+    def _draw_info_badge(self) -> None:
+        """Small "i" in the bottom right corner of the race, to remind the players that F1 shows the rules"""
+        center = (WINDOW_WIDTH - 36, WINDOW_HEIGHT - 36)
+        pygame.draw.circle(self.screen, COLOR_BG, center, 18)
+        pygame.draw.circle(self.screen, COLOR_PANEL_BORDER, center, 18, 3)
+        letter = self.hint_font.render("i", False, COLOR_TEXT)
+        self.screen.blit(letter, letter.get_rect(center=center))
+        key = self.small_font.render("F1", False, COLOR_TEXT)
+        self.screen.blit(key, key.get_rect(midright=(center[0] - 24, center[1])))
 
     def change_theme(self, direction: int) -> None:
         """Selects the next (+1) or previous (-1) theme, looping at the ends"""
@@ -305,9 +337,10 @@ class GameView:
         self.rules_page = new_page
         return True
 
-    def reset_rules_page(self) -> None:
+    def reset_rules_page(self, from_race: bool = False) -> None:
         """The rules always start on their first page (the controls)"""
         self.rules_page = 0
+        self.rules_from_race = from_race
 
     def toggle_quit_choice(self) -> None:
         """Switches the selected button of the quit window between Yes and No (if player Esc during the game)"""
@@ -555,12 +588,20 @@ class GameView:
             self._draw_controls_page(model, window)
         elif self.rules_page == 1:
             self._draw_how_to_play_page(model, window)
+        elif self.rules_page == 2:
+            self._draw_legend_page(window, TERRAIN_SECTIONS)
         else:
-            self._draw_legend_page(window)
+            self._draw_legend_page(window, LEGEND_SECTIONS)
 
         is_last = self.rules_page == len(RULES_PAGES) - 1
-        hint_text = "Enter : start the race" if is_last else "Enter : next page"
-        hint = self.hint_font.render(f"{hint_text}   ·   Esc : back", False, COLOR_HINT)
+        if self.rules_from_race:
+            # opened with F1 during the race: the race goes on after the rules
+            enter_text = "back to the race" if is_last else "next page"
+            hint_text = f"Enter : {enter_text}   ·   Esc : back   ·   F1 : back to the race"
+        else:
+            enter_text = "start the race" if is_last else "next page"
+            hint_text = f"Enter : {enter_text}   ·   Tab : skip   ·   Esc : back"
+        hint = self.hint_font.render(hint_text, False, COLOR_HINT)
         self.screen.blit(hint, hint.get_rect(center=(window.centerx, window.bottom - 28)))
 
     def _draw_controls_page(self, model: GameModel, window: pygame.Rect) -> None:
@@ -607,13 +648,8 @@ class GameView:
             self._draw_rule_card(i + 1, icon, text, card)
         self._draw_hud_preview(model, window, window.top + 70 + 2 * (RULE_CARD_HEIGHT + RULE_CARD_GAP) + 10)
 
-    def _draw_legend_page(self, window: pygame.Rect) -> None:
-        """Page 3: what every block, item and trap does, with its picture"""
-        sections = [
-            ("Blocks on the track", LEGEND_BLOCKS),
-            ("Items: drive on a ? block, use it with Space / Enter", LEGEND_ITEMS),
-            ("Traps: 3 per race, drop them with X C V / I O P", LEGEND_TRAPS),
-        ]
+    def _draw_legend_page(self, window: pygame.Rect, sections: list) -> None:
+        """Page 3 and 4: what every terrain, or every block, item and trap does, with its picture"""
         column_width = (window.width - 40) // 3
         y = window.top + 70
         for section_title, entries in sections:

@@ -93,11 +93,16 @@ class GameController:
         """During the race, Esc pauses it and asks the players if they really want to quit,
         Left Ctrl (player 1) and Right Ctrl (player 2) send the car back to its last checkpoint,
         Space (player 1) and Enter (player 2) use their item,
-        X C V (player 1) and I O P (player 2) drop a trap (see TRAP_KEYS)"""
+        X C V (player 1) and I O P (player 2) drop a trap (see TRAP_KEYS),
+        F1 opens the rules and controls pages"""
         if key == pygame.K_ESCAPE:
             self.view.reset_quit_choice()
             # the model only moves the cars in RACING, so the race is frozen while PAUSED
             self.model.state = GameState.PAUSED
+        elif key == pygame.K_F1:
+            # the race is frozen while the rules are open (the model only moves the cars in RACING)
+            self.view.reset_rules_page(from_race=True)
+            self.model.state = GameState.RULES
         elif key == pygame.K_LCTRL:
             self.model.respawn_player(0)  # player 1 goes back to its last checkpoint
         elif key == pygame.K_RCTRL:
@@ -124,14 +129,26 @@ class GameController:
                 self.model.state = GameState.RACING
 
     def handle_rules_key(self, key: int) -> None:
-        """Rules pages before the race: Enter goes to the next page (the last one starts the countdown),
-        Esc goes back one page (the first one goes back to the car menu)"""
+        """Rules pages: Enter goes to the next page (the last one closes the rules), Esc goes back one page,
+        Tab or F1 close the rules at once. Esc on the first page goes back to the car menu,
+        or to the race if the rules were opened with F1"""
         if key == pygame.K_RETURN:
             if not self.view.move_rules_page(1):
-                self.model.start_countdown()
+                self.close_rules()
         elif key == pygame.K_ESCAPE:
-            if not self.view.move_rules_page(-1):
+            if self.view.move_rules_page(-1):
+                return
+            if self.view.rules_from_race:
+                self.close_rules()
+            else:
                 self.model.state = GameState.CAR
+        elif key in (pygame.K_TAB, pygame.K_F1):
+            self.close_rules()
+
+    def close_rules(self) -> None:
+        """Leaves the rules: they are not shown again before the next races, then 3, 2, 1"""
+        self.model.rules_seen = True
+        self.model.start_countdown()
 
     def handle_finished_key(self, key: int) -> None:
         """End screen: Enter goes back to the main menu, for a new race with new players"""
@@ -213,9 +230,12 @@ class GameController:
             player.fix_empty_name()
         self.model.load_circuit(self.model.get_circuit_name())
         self.view.set_cars(self.model.cars)
-        # the rules pages come first, then the countdown, then the race
-        self.view.reset_rules_page()
-        self.model.state = GameState.RULES
+        if self.model.rules_seen:
+            self.model.start_countdown()
+        else:
+            # first race: the rules pages come first, then the countdown, then the race
+            self.view.reset_rules_page()
+            self.model.state = GameState.RULES
 
     def update(self) -> None:
         """During the race, applies the held keys of each player to their car, then updates the model"""
