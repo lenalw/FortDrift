@@ -43,6 +43,24 @@ FPS=60
 
 The `.env` file is ignored by Git (see `.gitignore`). Do not put secrets meant for the repository in it.
 
+## Controls
+
+Two players share the keyboard: player 1 on the left, player 2 on the right.
+Player 1's letters work on AZERTY and QWERTY keyboards.
+
+| Action | Player 1 | Player 2 |
+|---|---|---|
+| Accelerate | Z / W | Up arrow |
+| Reverse | S | Down arrow |
+| Turn left / right | Q / A  and  D | Left / Right arrows |
+| Brake (brake while turning to drift) | Left Shift | Right Shift |
+| Back to the last checkpoint | Left Ctrl | Right Ctrl |
+| Use the item held | Space | Enter |
+| Drop a banana / bomb / oil slick (3 traps per race) | X / C / V | I / O / P |
+
+In the menus: Left / Right to change a choice, Up / Down to change the number of laps (circuit menu),
+Enter to confirm, Esc to go back. During the race, Esc pauses the game and asks if you want to quit.
+
 ## Tests
 
 ```bash
