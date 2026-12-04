@@ -118,7 +118,7 @@ class GameView:
 
         # countdown sounds: one file with the whole countdown if there is one,
         # otherwise a beep for 3, 2, 1 and a higher one for GO!
-        self.countdown_track = self._load_sound("countdown.mp3")
+        self.countdown_track = self._load_sound("countdown.wav")
         self.beep_sound = self._load_sound("countdown_beep.wav")
         self.go_sound = self._load_sound("countdown_go.wav")
         self.last_countdown_number = None  # number that already beeped, so each number beeps once
