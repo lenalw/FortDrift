@@ -1,3 +1,5 @@
+"""Desert theme: sand with a few cactus and palms"""
+
 import pygame
 from model.circuit import Circuit
 from view.asset_manager import AssetManager

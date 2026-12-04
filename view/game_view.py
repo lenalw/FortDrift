@@ -1,3 +1,5 @@
+"""View of the game: draws every screen (menus, race, pause, results) and plays the sounds"""
+
 import math
 import pygame
 from constants import (
@@ -196,7 +198,6 @@ class GameView:
 
     def draw(self, model: GameModel) -> None:
         """Draws the screen that matches model.state (the controller then shows it in the window)"""
-        # ~~ Sabby : pygame.display.flip() moved from the end of this method to GameController.render (window fit fix)
         self.screen.fill(COLOR_BG)
         #the race is frozen or over: the cars still drift in the model, but the skid sound must stop
         if model.state != GameState.RACING:

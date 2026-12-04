@@ -1,3 +1,5 @@
+"""Forest theme: trees, bushes and rocks"""
+
 import pygame
 from model.circuit import Circuit
 from view.asset_manager import AssetManager

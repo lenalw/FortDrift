@@ -1,3 +1,5 @@
+"""Model of the game: current screen, menu choices, circuit, cars and race"""
+
 import math
 from constants import (GameState, CIRCUITS_DIR, ASSETS_DIR, MIN_LAPS, MAX_LAPS, DEFAULT_LAPS, FPS, COUNTDOWN_SECONDS,
                        DROP_DISTANCE, BOMB_DELAY)

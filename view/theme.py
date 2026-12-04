@@ -1,3 +1,5 @@
+"""Theme base class: loads the tile images of a theme and draws its objects"""
+
 import random
 from abc import ABC, abstractmethod
 import pygame

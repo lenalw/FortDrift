@@ -1,3 +1,5 @@
+"""Draws the circuit: ground tiles, decor and blocks"""
+
 import pygame
 from constants import (
     TILE_SIZE, TERRAIN_TYPES, LETTER_TO_BLOCK, BLOCK_COLORS, FINISH_SQUARES,

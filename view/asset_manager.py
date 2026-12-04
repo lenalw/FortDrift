@@ -1,3 +1,5 @@
+"""Loads every PNG image of assets/ once"""
+
 from constants import ASSETS_DIR
 import pygame
 

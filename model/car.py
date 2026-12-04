@@ -1,3 +1,5 @@
+"""Car physics: speed, turn, grip, drift, walls, collisions between cars and HP"""
+
 import math
 from constants import (
     CAR_ACCELERATION, TILE_SIZE, CAR_BRAKE, CAR_MAX_REVERSE, CAR_TURN_SPEED,

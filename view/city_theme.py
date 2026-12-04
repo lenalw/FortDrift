@@ -1,3 +1,5 @@
+"""City theme: buildings on the walls, parks on the green spaces"""
+
 import random
 import pygame
 from constants import TILE_SIZE, CITY_BUILDINGS, CITY_BUILDING_GROUND, PIXEL_SCALE

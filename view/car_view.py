@@ -1,3 +1,5 @@
+"""Draws a car with its image, turned with its angle"""
+
 import pygame
 from constants import CAR_HEIGHT, CAR_WIDTH, STAR_BLINK_MS
 from model.car import Car

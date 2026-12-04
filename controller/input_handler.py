@@ -1,3 +1,5 @@
+"""Keys of each player and the action name they give (accelerate, left, banana...)"""
+
 import pygame
 
 

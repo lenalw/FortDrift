@@ -1,3 +1,5 @@
+"""HUD band above the circuit: one panel per player and the race timer"""
+
 import math
 import pygame
 from constants import (

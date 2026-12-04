@@ -1,3 +1,5 @@
+"""Menu choices of one player: name, car type and color"""
+
 from constants import MAX_NAME_LENGTH
 
 
