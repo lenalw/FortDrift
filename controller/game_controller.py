@@ -1,3 +1,5 @@
+"""Controller: game loop, keys of each screen and link between the model and the view"""
+
 import os
 import sys
 import pygame
@@ -15,16 +17,8 @@ class GameController:
 
     def __init__(self) -> None:
         """Creates the window, the model, the view and one input handler per player"""
-        # ~~ Sabby : WINDOW FIT FIX
-        # The game (1024 x 848) was taller than my laptop screen (1280 x 720), so the HUD at the top
-        # was hidden. SCALED could not make the window smaller than the game, so instead:
         # the game is always drawn on self.screen (WINDOW_WIDTH x WINDOW_HEIGHT), then render()
-        # shrinks or stretches it to the window, so it fits any screen and the window can be resized.
-        # To undo it if you prefer the old version:
-        #   1. replace the 3 lines below (os.environ, set_mode, self.screen) with
-        #      self.screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SCALED | pygame.RESIZABLE)
-        #   2. in render(), keep only self.view.draw(self.model) and pygame.display.flip()
-        #   3. delete get_window_size() and WINDOW_MARGIN in constants.py (and the os import)
+        # shrinks or stretches it to the window, so it fits small screens and the window can be resized
         os.environ["SDL_VIDEO_CENTERED"] = "1"
         pygame.display.set_mode(self.get_window_size(), pygame.RESIZABLE)
         self.screen = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
@@ -281,8 +275,7 @@ class GameController:
         """Asks the view to draw the current state of the model, then shows it in the window"""
         self.view.draw(self.model)
 
-        # ~~ Sabby : window fit fix (see __init__), scale the game picture to the window,
-        # keeping its proportions (bands on the sides if needed)
+        # scale the game picture to the window (see __init__), keeping its proportions (bands on the sides if needed)
         window = pygame.display.get_surface()
         window_width, window_height = window.get_size()
         scale = min(window_width / WINDOW_WIDTH, window_height / WINDOW_HEIGHT)
