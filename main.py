@@ -1,3 +1,5 @@
+"""Starts the game: initializes pygame and runs the game loop"""
+
 import pygame
 from controller.game_controller import GameController
 
