@@ -1,3 +1,5 @@
+"""Tests of the blocks"""
+
 import unittest
 
 from constants import CAR_MAX_SPEED, MAX_HEALTH
@@ -12,6 +14,7 @@ class TestBlocks(unittest.TestCase):
     """Tests the effect of each block when a car enters its tile, and the HP of the cars."""
 
     def setUp(self):
+        """Creates a race, a tile and a car before each test"""
         self.race = Race(nb_checkpoints=1, start_tiles=[RoadTile(0, 0)])
         self.tile = RoadTile(1, 1)
         self.car = Car(0, 0)

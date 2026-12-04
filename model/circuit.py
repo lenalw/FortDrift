@@ -1,11 +1,15 @@
+"""Circuit: the grid of tiles read from a circuit file"""
+
 from model.road_tile import RoadTile
 from model.block import create_block, Checkpoint 
 from constants import TILE_SIZE, LETTER_TO_TERRAIN, LETTER_TO_BLOCK
 
 
 class Circuit:
+    """Grid of RoadTile (grid[row][col]) read from a circuit file, with helpers to find a tile"""
 
     def __init__(self,  grid: list[list[RoadTile]]):
+        """Keeps the grid and its size in tiles"""
         self.grid = grid
         self.rows = len(grid)
         self.cols = len(grid[0]) if grid else 0
@@ -66,17 +70,21 @@ class Circuit:
         return None
 
     def get_tile(self, col: int, row: int) -> RoadTile | None:
+        """Returns the tile at this column and row, or None outside the circuit"""
         if 0 <= row < self.rows and 0 <= col < self.cols:
             return self.grid[row][col]
         return None
 
     def get_tile_at_pixel(self, px: float, py: float) -> RoadTile | None:
+        """Returns the tile under this pixel, or None outside the circuit"""
         col = int(px // TILE_SIZE)
         row = int(py // TILE_SIZE)
         return self.get_tile(col, row)
 
     def pixel_width(self) -> int:
+        """Returns the width of the circuit in pixels"""
         return self.cols * TILE_SIZE
 
     def pixel_height(self) -> int:
+        """Returns the height of the circuit in pixels"""
         return self.rows * TILE_SIZE

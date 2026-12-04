@@ -1,3 +1,5 @@
+"""Tests of the race rules"""
+
 import unittest
 
 from model.race import Race
@@ -8,6 +10,7 @@ class FakeCar:
     """Minimal car with only what Race uses: a position and a speed."""
 
     def __init__(self):
+        """Puts the car at (0, 0) with some speed"""
         self.x = 0.0
         self.y = 0.0
         self.speed = 5.0
@@ -17,6 +20,7 @@ class TestRace(unittest.TestCase):
     """Tests the lap counting, the winner and the respawn of the Race class."""
 
     def setUp(self):
+        """Creates a race of 2 laps with 2 checkpoints and 2 players before each test"""
         # 2 checkpoints, 2 laps to win, player 1 starts on tile (0, 0), player 2 on (0, 1)
         self.race = Race(nb_checkpoints=2, start_tiles=[RoadTile(0, 0), RoadTile(0, 1)], total_laps=2)
         self.tile = RoadTile(3, 4)

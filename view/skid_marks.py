@@ -1,13 +1,5 @@
-# TIRE MARKS (test feature, can be removed later) 
-# ~~ Sabby:
-# 
-# Just playing around: a more visual way to see the car physics and when the
-# drift is activated. While car.is_drifting is True, the two rear wheels leave
-# short dark marks that fade out after a moment.
-#
-# Left in so the others can see it.
-# To remove it: delete this file and the 4 lines marked "skid marks" in
-# view/game_view.py.
+"""Tire marks: while car.is_drifting is True, the two rear wheels leave
+short dark marks that fade out after a moment"""
 
 import math
 import pygame
@@ -24,6 +16,7 @@ class SkidMarks:
     """Short fading tire marks behind drifting cars."""
 
     def __init__(self) -> None:
+        """Creates the transparent layer the marks are drawn on, with no mark yet"""
         self.layer = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SRCALPHA)
         self.segments = []      # each segment is [start, end, age in frames]
         self.last_wheels = {}   # car -> its rear wheel positions last frame (only while drifting)

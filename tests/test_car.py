@@ -1,3 +1,5 @@
+"""Tests of the car physics"""
+
 import unittest
 
 from constants import CAR_MAX_SPEED, WALL_BOUNCE, CAR_COLLISION_RADIUS
@@ -19,6 +21,7 @@ class TestCarDriving(unittest.TestCase):
     """Tests the controls of the car: accelerate, brake, turn."""
 
     def setUp(self):
+        """Creates a stopped car before each test"""
         self.car = Car(0, 0)
 
     def test_velocity_splits_into_forward_and_sideways(self):
@@ -67,6 +70,7 @@ class TestCarGripAndDrift(unittest.TestCase):
     """Tests the grip of the tires, the drift and the handbrake."""
 
     def setUp(self):
+        """Creates a stopped car before each test"""
         self.car = Car(0, 0)
 
     def test_grip_cancels_a_small_sideways_speed(self):
@@ -108,6 +112,7 @@ class TestCarCollisions(unittest.TestCase):
         wall_x = car.x + CAR_COLLISION_RADIUS + 2
 
         def wall_on_the_right(x, y):
+            """Returns a wall on the right of wall_x, road everywhere else"""
             return get_terrain("wall") if x >= wall_x else get_terrain("road")
 
         start_x = car.x

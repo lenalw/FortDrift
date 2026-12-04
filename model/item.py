@@ -1,3 +1,5 @@
+"""Items picked on an item block and what they do when a player uses them"""
+
 import random
 from abc import ABC, abstractmethod
 
@@ -33,9 +35,11 @@ class Mushroom(Item):
     rarity = "common"
 
     def get_name(self) -> str:
+        """Returns "mushroom" (name of its image)"""
         return "mushroom"
 
     def use(self, player, game):
+        """Gives the car of the player a boost of speed"""
         car = game.cars[player]
         car.speed = max(car.speed, BOOST_SPEED)
 
@@ -46,9 +50,11 @@ class Banana(Item):
     rarity = "common"
 
     def get_name(self) -> str:
+        """Returns "banana" (name of its image)"""
         return "banana"
 
     def use(self, player, game):
+        """Drops a banana peel behind the car of the player"""
         x, y = behind(game.cars[player], DROP_DISTANCE)
         game.track_objects.append(BananaPeel(x, y))
 
@@ -59,9 +65,11 @@ class BombItem(Item):
     rarity = "rare"
 
     def get_name(self) -> str:
+        """Returns "bomb" (name of its image)"""
         return "bomb"
 
     def use(self, player, game):
+        """Drops a bomb behind the car of the player"""
         x, y = behind(game.cars[player], DROP_DISTANCE)
         game.track_objects.append(Bomb(x, y, BOMB_DELAY))
 
@@ -72,9 +80,11 @@ class Star(Item):
     rarity = "epic"
 
     def get_name(self) -> str:
+        """Returns "star" (name of its image)"""
         return "star"
 
     def use(self, player, game):
+        """Makes the car of the player invulnerable for STAR_DURATION frames"""
         game.cars[player].invincible_frames = STAR_DURATION
 
 
@@ -84,9 +94,11 @@ class BlueShell(Item):
     rarity = "legendary"
 
     def get_name(self) -> str:
+        """Returns "rocket" (the name of its image)"""
         return "rocket"
 
     def use(self, player, game):
+        """Drops a bomb that explodes quickly right on the opponent"""
         opponent = game.cars[1 - player]  # 2 players: the other one is 1 - player
         game.track_objects.append(Bomb(opponent.x, opponent.y, SHELL_BOMB_DELAY))
 

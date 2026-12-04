@@ -1,3 +1,5 @@
+"""Tests of the items and the traps"""
+
 import unittest
 
 from constants import BOMB_DAMAGE, MAX_HEALTH, MAX_TRAPS, GameState
@@ -14,6 +16,7 @@ class TestItems(unittest.TestCase):
     """Tests the item block, the items, the traps and what they drop on the track."""
 
     def setUp(self):
+        """Creates a game with 2 cars and a race before each test"""
         self.game = GameModel()
         self.game.cars = [Car(2, 2), Car(8, 2)]
         self.game.race = Race(nb_checkpoints=1, start_tiles=[RoadTile(2, 2), RoadTile(8, 2)])

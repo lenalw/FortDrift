@@ -1,3 +1,5 @@
+"""Race rules: checkpoints, laps, winner, respawn, special effects and items of the players"""
+
 from constants import TILE_SIZE, MAX_TRAPS
 from model.item import Item, random_item
 
@@ -6,6 +8,7 @@ class Race:
     and where each car goes back when it falls in the void."""
 
     def __init__(self, nb_checkpoints: int, start_tiles: list, total_laps: int = 3):
+        """Starts the race: no lap, no checkpoint, each player respawns on their start tile"""
         self.nb_checkpoints = nb_checkpoints
         self.total_laps = total_laps
         nb_players = len(start_tiles)

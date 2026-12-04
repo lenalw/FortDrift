@@ -1,3 +1,5 @@
+"""Tests of the circuit loading"""
+
 import os
 import tempfile
 import unittest
