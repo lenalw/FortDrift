@@ -1,3 +1,5 @@
+"""Every setting of the game in one place: window, physics, colors, circuits, HUD, sounds"""
+
 from pathlib import Path
 ASSETS_DIR = Path(__file__).parent / "assets"
 CIRCUITS_DIR = Path(__file__).parent / "circuits"
@@ -20,7 +22,7 @@ HUD_HEIGHT = 100 #band above the circuit during the race (names, laps, speed)
 WINDOW_WIDTH = 1024
 # the circuit (12 rows of 64 px) plus the HUD band, so the HUD never hides the track
 WINDOW_HEIGHT = GRID_ROWS * TILE_SIZE + HUD_HEIGHT
-WINDOW_MARGIN = 100  # pixels left free around the window on a small screen (title bar, taskbar), Sabby: window fit fix
+WINDOW_MARGIN = 100  # pixels left free around the window on a small screen (title bar, taskbar)
 
 CAR_ACCELERATION = 0.05
 CAR_REVERSE_ACCELERATION = 0.03   # reversing is weaker than going forward
@@ -47,6 +49,7 @@ MIN_HIT_SPEED = 1.0       # slower hits (scraping along a wall) do no damage
 CAR_HIT_DAMAGE = 3        # HP lost per unit of impulse when two cars hit each other
 WATER_DAMAGE = 20         # HP lost when falling in the water: one heart of the HUD (5 hearts for 100 HP)
 class GameState:
+    """Names of the screens of the game, model.state is one of them"""
     MENU = "menu"
     RACING = "racing"
     THEME = "theme"
